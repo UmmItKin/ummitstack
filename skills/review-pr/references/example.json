@@ -1,0 +1,16 @@
+{
+  "repo": "owner/name", "pr": 123, "title": "Add a search box to the home page", "author": "login",
+  "url": "https://github.com/owner/name/pull/123", "state": "OPEN",
+  "draft": false, "base": "main", "head": "feat/search",
+  "stats": {"files": 3, "additions": 40, "deletions": 5, "commits": 2},
+  "verdict": "caution", "summary": "One line that says why.",
+  "checks": [{"name": "CI", "status": "pass"}],
+  "findings": [{"severity": "med", "file": "src/a.ts", "line": 12, "title": "Short title", "body": "What goes wrong and when."}],
+  "comparisons": [
+    {"caption": "Home at 1440 px", "before": "/tmp/x/before/desktop-home.png", "after": "/tmp/x/after/desktop-home.png"},
+    {"caption": "Search page (new)", "after": "/tmp/x/after/desktop-search.png"},
+    {"caption": "Old banner (removed)", "before": "/tmp/x/before/desktop-banner.png"}
+  ],
+  "screenshots": [{"path": "/tmp/x/error.png", "caption": "A state with nothing to compare it to"}],
+  "files": [{"path": "src/a.ts", "added": 10, "removed": 2, "diff": "@@ -1,2 +1,10 @@\n-old line\n+new line"}]
+}

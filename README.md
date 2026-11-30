@@ -89,9 +89,9 @@ Makes ppt-master slides look designed. The style pass picks a structure for each
 </details>
 
 <details>
-<summary><b>review-pr</b>: read-only PR review, one HTML page with screenshots</summary>
+<summary><b>review-pr</b>: read-only PR review, one HTML page with before and after images</summary>
 
-`/review-pr <number|url>` reviews a pull request read-only with `gh`: reads the diff, clones and checks out the branch in a temp directory, runs the project's quick checks, and for UI changes reproduces the app and screenshots the result with `agent-browser`. It writes one self-contained HTML page styled like ummit.dev to `~/.review-pr/` with the verdict, findings, screenshots and diff, then prints the `file://` URL. The only writes are the temp clone and the report. Requires `gh`; screenshots need `agent-browser`.
+`/review-pr <number|url>` reviews a pull request read-only with `gh`: reads the diff, clones and checks out the branch in a temp directory, runs the project's quick checks, and for UI changes runs the app from before and after the PR and screenshots both with `agent-browser`. Each pair is shown like GitHub's image diff, with 2-up, Swipe and Onion skin. It writes one self-contained HTML page styled like ummit.dev to `~/.review-pr/` with the verdict, findings, screenshots and diff, then prints the `file://` URL. The only writes are the temp clone, the local servers and test databases it starts (stopped again at the end), and the report. Requires `gh`; screenshots need `agent-browser`.
 
 </details>
 

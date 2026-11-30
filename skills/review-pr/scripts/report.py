@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: report.py [-o out.html] < report.json   (prints the output path)
 """
-import base64, datetime, html, json, os, sys
+import base64, datetime, hashlib, html, json, os, struct, sys
 
 CSS = """
 :root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--text:#bbbbbb;--dim:#9ca3af;--faint:#6b7280;
@@ -56,7 +56,37 @@ th{padding-top:0;color:var(--dim);font-weight:600}
 .sev.info{background:rgba(115,115,115,.15);color:var(--dim)}
 code,pre{font-family:var(--mono)}
 .findings .file{font:12px var(--mono);color:var(--faint);margin:.15rem 0}
-.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;align-items:start}
+.cmps{width:min(76rem,calc(100vw - 3rem));margin-left:50%;transform:translateX(-50%)}
+.cmp{position:relative;border:1px solid var(--line);border-radius:.375rem;background:var(--panel);margin:0 0 1.5rem;padding:1rem;text-align:center}
+.cmp h3{margin:0 0 1rem;font-size:1rem;font-weight:600;text-align:left}
+.cmp h3 .sev{margin-left:.5rem}
+.cmp .mode{position:absolute;opacity:0;pointer-events:none}
+.cmp .mode+label{display:inline-block;padding:.3rem .9rem;border:1px solid var(--line);border-radius:.375rem;
+margin:0 .15rem;font-size:.8125rem;color:var(--dim);cursor:pointer}
+.cmp .mode:checked+label{background:rgba(115,115,115,.25);color:var(--link)}
+.cmp .mode:focus-visible+label{outline:2px solid var(--link);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start;margin-top:1rem}
+.two.one{grid-template-columns:minmax(0,1fr)}
+.side b{display:block;margin-bottom:.4rem;font-size:.875rem}
+.side.before b{color:var(--err)}.side.after b{color:var(--ok)}
+.side img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line)}
+.side.before img{border-color:var(--err)}.side.after img{border-color:var(--ok)}
+.side .dim{margin-top:.4rem;font:12px var(--mono);color:var(--faint)}
+.over{display:none;margin-top:1rem}
+.swipe:checked~.over,.onion:checked~.over{display:block}
+.swipe:checked~.two,.onion:checked~.two{display:none}
+.over input{width:min(24rem,100%);accent-color:var(--link)}
+.ends{display:flex;justify-content:space-between;width:min(24rem,100%);margin:0 auto .75rem;font-size:.75rem}
+.ends :first-child{color:var(--err)}.ends :last-child{color:var(--ok)}
+.stage{--p:50;position:relative;margin:0 auto;overflow:hidden;border:1px solid var(--line)}
+.layer{position:absolute;inset:0;background:var(--panel)}
+.layer img{display:block;height:auto}
+.swipe:checked~.over .layer.after{clip-path:inset(0 0 0 calc(var(--p)*1%))}
+.swipe:checked~.over .stage::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--p)*1%);
+width:2px;margin-left:-1px;background:var(--link);box-shadow:0 0 0 1px #000}
+.onion:checked~.over .layer.after{opacity:calc(var(--p)/100)}
+@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr)}}
 figure{margin:0;border:1px solid var(--line);border-radius:.375rem;overflow:hidden;background:var(--panel)}
 figure img{display:block;width:100%;height:auto}
 figcaption{padding:.5rem .75rem;font-size:.8125rem;color:var(--dim)}
@@ -72,6 +102,14 @@ pre{margin:0;overflow:auto;background:var(--panel);font-size:12.5px;line-height:
 footer{border-top:1px solid rgba(82,82,82,.5);padding-top:1rem;padding-bottom:2rem;font-size:.8125rem}
 footer .meta{font:12px var(--mono);opacity:.5;margin-top:.35rem}
 """
+
+JS = """document.querySelectorAll(".over").forEach(function(o){
+var r=o.querySelector("input"),s=o.querySelector(".stage");
+function set(){s.style.setProperty("--p",r.value)}
+r.addEventListener("input",set);set()});"""
+CSP = ("default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-%s'"
+       % base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode())
+MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}
 
 VERDICTS = {
     "good": ("ok", "Good to go"),
@@ -99,14 +137,69 @@ def diff_html(text):
     return "".join(out)
 
 
-def image_data(path):
+def image_size(raw):
+    if raw[:8] == b"\x89PNG\r\n\x1a\n" and len(raw) >= 24:
+        return struct.unpack(">II", raw[16:24])
+    if raw[:6] in (b"GIF87a", b"GIF89a") and len(raw) >= 10:
+        return struct.unpack("<HH", raw[6:10])
+    if raw[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 <= len(raw) and raw[i] == 0xFF:
+            if raw[i + 1] in range(0xC0, 0xD0) and raw[i + 1] not in (0xC4, 0xC8, 0xCC):
+                height, width = struct.unpack(">HH", raw[i + 5:i + 9])
+                return width, height
+            i += 2 + struct.unpack(">H", raw[i + 2:i + 4])[0]
+    return None
+
+
+def load_image(path):
     try:
         with open(path, "rb") as f:
             raw = f.read()
-    except OSError:
+    except (OSError, TypeError):
         return None
-    mime = "image/jpeg" if os.path.splitext(str(path))[1].lower() in (".jpg", ".jpeg") else "image/png"
-    return "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii"))
+    mime = MIME.get(os.path.splitext(str(path))[1].lower(), "image/png")
+    size = image_size(raw)
+    return {"src": "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii")),
+            "size": size if size and all(size) else None, "bytes": len(raw)}
+
+
+def side_html(name, label, path, image):
+    if not image:
+        return '<div class="side %s"><b>%s</b><div class="dim">Missing image: %s</div></div>' % (name, label, esc(path))
+    dims = "W: %dpx | H: %dpx | " % image["size"] if image["size"] else ""
+    return ('<div class="side %s"><b>%s</b><img src="%s" alt="%s"><div class="dim">%s%.1f KB</div></div>'
+            % (name, label, image["src"], label, dims, image["bytes"] / 1024))
+
+
+def comparison_html(index, item):
+    paths = {"before": item.get("before"), "after": item.get("after")}
+    images = {k: load_image(v) for k, v in paths.items() if v}
+    labels = {"before": "Before" if paths["after"] else "Deleted", "after": "After" if paths["before"] else "Added"}
+    sides = "".join(side_html(k, labels[k], paths[k], images[k]) for k in images)
+    both = len(images) == 2 and all(images.values())
+    tag = ""
+    if both and images["before"]["src"] == images["after"]["src"]:
+        tag = '<span class="sev info">No change</span>'
+    out = ['<div class="cmp"><h3>%s%s</h3>' % (esc(item.get("caption")), tag)]
+    two = '<div class="two%s">%s</div>' % ("" if len(images) == 2 else " one", sides)
+    if both and all(i["size"] for i in images.values()):
+        for n, (mode, label) in enumerate((("side", "2-up"), ("swipe", "Swipe"), ("onion", "Onion skin"))):
+            out.append('<input class="mode %s" type="radio" name="m%d" id="m%d-%d"%s><label for="m%d-%d">%s</label>'
+                       % (mode, index, index, n, " checked" if n == 0 else "", index, n, label))
+        width = max(i["size"][0] for i in images.values())
+        height = max(i["size"][1] for i in images.values())
+        layers = "".join('<div class="layer %s"><img src="%s" alt="%s" style="width:%.4f%%"></div>'
+                         % (k, images[k]["src"], labels[k], images[k]["size"][0] * 100 / width) for k in images)
+        out.append(two)
+        out.append('<div class="over"><input type="range" min="0" max="100" value="50" aria-label="Compare before and after">'
+                   '<div class="ends"><span>Before</span><span>After</span></div>'
+                   '<div class="stage" style="max-width:%dpx;aspect-ratio:%d/%d">%s</div></div>'
+                   % (width, width, height, layers))
+    else:
+        out.append(two)
+    out.append("</div>")
+    return "".join(out)
 
 
 def render(report):
@@ -115,6 +208,7 @@ def render(report):
     stats = report.get("stats") or {}
     checks = report.get("checks") or []
     findings = report.get("findings") or []
+    comparisons = [c for c in report.get("comparisons") or [] if c.get("before") or c.get("after")]
     screenshots = report.get("screenshots") or []
     files = report.get("files") or []
     repo = report.get("repo")
@@ -122,6 +216,7 @@ def render(report):
 
     parts = []
     parts.append('<!doctype html><html lang="en"><head><meta charset="utf-8">')
+    parts.append('<meta http-equiv="Content-Security-Policy" content="%s">' % CSP)
     parts.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
     parts.append("<title>Review %s #%s</title><style>%s</style></head><body>"
                  % (esc(repo), esc(pr), CSS))
@@ -156,8 +251,8 @@ def render(report):
     if report.get("draft"):
         chips.append('<span class="chip pending">Draft</span>')
     if report.get("base") or report.get("head"):
-        chips.append('<span class="chip">%s ← %s</span>'
-                     % (esc(report.get("base")), esc(report.get("head"))))
+        chips.append('<span class="chip">%s into %s</span>'
+                     % (esc(report.get("head")), esc(report.get("base"))))
     if chips:
         parts.append('<section><h2>At a glance</h2><div class="chips">%s</div></section>'
                      % "".join(chips))
@@ -176,17 +271,21 @@ def render(report):
                      '<table><thead><tr><th>Severity</th><th>Detail</th></tr></thead><tbody>%s</tbody></table></section>'
                      % "".join(rows))
 
+    if comparisons:
+        parts.append('<section><h2>Visual changes</h2><div class="cmps">%s</div></section>'
+                     % "".join(comparison_html(i, c) for i, c in enumerate(comparisons)))
+
     if screenshots:
         figs = []
         for s in screenshots:
-            data = image_data(s.get("path"))
-            if data:
+            image = load_image(s.get("path"))
+            if image:
                 figs.append('<figure><img src="%s" alt="%s"><figcaption>%s</figcaption></figure>'
-                            % (esc(data), esc(s.get("caption")), esc(s.get("caption"))))
+                            % (image["src"], esc(s.get("caption")), esc(s.get("caption"))))
             else:
                 figs.append('<figure><figcaption>Missing screenshot: %s</figcaption></figure>'
                             % esc(s.get("path")))
-        parts.append('<section><h2>Result</h2><div class="shots">%s</div></section>'
+        parts.append('<section><h2>Screenshots</h2><div class="shots">%s</div></section>'
                      % "".join(figs))
 
     if files:
@@ -200,6 +299,8 @@ def render(report):
                           % (opened, esc(f.get("path")), stats_txt, diff_html(f.get("diff"))))
         parts.append('<section><h2>Diff</h2>%s</section>' % "".join(blocks))
 
+    if comparisons:
+        parts.append("<script>%s</script>" % JS)
     parts.append('</main><footer><div>Read-only review of %s #%s</div>'
                  '<div class="meta">generated %s</div></footer></body></html>'
                  % (esc(repo), esc(pr), esc(datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))))
