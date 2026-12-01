@@ -38,7 +38,7 @@ Accepted forms: a PR number, a PR URL, a branch, or nothing for the current bran
    - Push: `git push --force-with-lease <head-remote> <head-branch>` after a rebase, plain `git push` after a merge. Never plain `--force`.
    - Re-read the PR state after the push.
 
-3. Stop unless all hold: state `OPEN`, not a draft, `mergeable` is `MERGEABLE`, and no failing checks. List what blocks it and stop. Never force a merge.
+3. Stop unless all hold: state `OPEN`, not a draft, `mergeable` is `MERGEABLE`, `mergeStateStatus` is not `BLOCKED`, `UNSTABLE` or `DIRTY`, and every entry in `statusCheckRollup` is completed with conclusion `SUCCESS`. A pending, skipped or failing check blocks the merge: list it and stop. Never force a merge.
 4. If this session has no `good to go` verdict from `/review-pr`, say so and stop. Do not merge unreviewed work.
 5. Ask the user what the comment should say. Do not write it for them. Show the exact text back once they give it.
 6. Post it:

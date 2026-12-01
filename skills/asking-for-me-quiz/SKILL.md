@@ -1,6 +1,6 @@
 ---
 name: asking-for-me-quiz
-description: Use when the user asks for practice questions, a quiz, MC questions, multiple-choice questions, or multi-select questions on a topic, such as "出 10 題 OOP 的 MC", "quiz me on exceptions", or "做幾題多選". Produces one answer-me-with-html page with the questions, plus an answer key page section, and a PDF copy. Saves under "<course folder>/Gen-asking-for-me/Gen-asking-for-me-quiz/<Topic>/".
+description: Use when the user asks for practice questions, a quiz, MC questions, multiple-choice questions, or multi-select questions on a topic, such as "出 10 題 OOP 的 MC", "quiz me on exceptions", or "做幾題多選". Produces one answer-me-with-html page with the questions and an answer key; a PDF copy only when the user asks. Saves in the course folder under Gen-asking-for-me/Gen-asking-for-me-quiz/, in a folder named after the topic.
 ---
 
 # Asking for me: quiz
@@ -73,6 +73,7 @@ Open the file in a browser, or run `node --check` on the script. Tell the user y
 - Do not commit unless the user asks.
 - Do not reproduce long passages from the course material. Quote at most one short line when needed.
 - Check every answer key line against the options before you render. A wrong key is worse than no key.
+- If `node --check` fails or an answer index is out of range, fix the page and re-check; do not save a page that fails the check.
 
 ## 7. Reply
 

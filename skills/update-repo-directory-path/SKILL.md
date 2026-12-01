@@ -20,6 +20,24 @@ Claude Code stores memory per project path (`~/.claude/projects/<key>/memory`). 
 5. Run it again with `--apply`. Add `--with-sessions` only if the user also wants the old conversations to appear here.
 6. Report what was copied or merged, the conflicts left, and any memory lines that still mention the old path (the script lists them and does not edit them). Say that the memory applies from the next session in this folder, and that the old project folder was not changed.
 
+## Example
+
+```sh
+python3 <skill-dir>/scripts/migrate.py old.repo
+old /home/user/work/old.repo  key -home-user-work-old-repo
+new /home/user/work/new-repo  key -home-user-work-new-repo
+memory files: 3; old session transcripts: 1 (not copied; add --with-sessions)
+  copy     memory/one.md
+  same     memory/two.md
+  merge    memory/MEMORY.md
+  conflict memory/three.md
+dry run: nothing changed. Add --apply to do it.
+
+python3 <skill-dir>/scripts/migrate.py old.repo --apply
+```
+
+The first command previews and changes nothing. The second is step 5, after the user approves.
+
 ## Rules
 - Never delete or move the old project folder and never overwrite a file that differs. The script only copies; the user removes the old folder themselves.
 - Never apply without showing the preview first.

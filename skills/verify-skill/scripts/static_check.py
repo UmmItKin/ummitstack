@@ -15,6 +15,8 @@ def frontmatter(text):
     if not m:
         return None, ["SKILL.md has no frontmatter between --- lines"]
     errs, data = [], {}
+    if "<" in m.group(1) or ">" in m.group(1):
+        errs.append("frontmatter contains a < or > (an XML tag), which the guide forbids")
     for line in m.group(1).split("\n"):
         k = re.match(r"([A-Za-z_-]+):\s*(.*)$", line)
         if not k:
@@ -43,12 +45,22 @@ def main():
     skill_md = os.path.join(root, "SKILL.md")
     if not os.path.exists(skill_md):
         sys.exit(f"ERROR {root}: no SKILL.md")
+    if os.path.exists(os.path.join(root, "README.md")):
+        errors.append("README.md: a skill folder must not contain a README.md")
     text = open(skill_md, encoding="utf-8").read()
+    words = len(text.split())
+    if words > 5000:
+        warns.append(f"SKILL.md: {words} words, over the 5,000-word guide limit")
     data, errs = frontmatter(text)
     errors += [f"SKILL.md: {e}" for e in errs]
     if data is not None:
-        if data.get("name") != os.path.basename(root):
-            errors.append(f"SKILL.md: name '{data.get('name')}' is not the folder name '{os.path.basename(root)}'")
+        name = data.get("name", "")
+        if name != os.path.basename(root):
+            errors.append(f"SKILL.md: name '{name}' is not the folder name '{os.path.basename(root)}'")
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name or ""):
+            errors.append(f"SKILL.md: name '{name}' is not kebab-case")
+        if name.startswith(("claude", "anthropic")):
+            errors.append(f"SKILL.md: name '{name}' starts with a reserved word")
         d = data.get("description", "")
         if not d or len(d) > 1024:
             errors.append(f"SKILL.md: description must be 1 to 1024 characters, it is {len(d)}")

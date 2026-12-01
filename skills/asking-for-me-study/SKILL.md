@@ -1,6 +1,6 @@
 ---
 name: asking-for-me-study
-description: Use when the user asks what a concept is, in any course (for example Java or databases), such as "什麼是 OOP", "what is class", "what is inheritance", or "explain polymorphism". Produces two outputs in one turn, an answer-me-with-html page for adult readers, and a kid-friendly ELI5 (age 10) markdown file. Saves both under "<course folder>/Gen-asking-for-me/Gen-asking-for-me-study/<Topic>/".
+description: Use when the user asks what a concept is, in any course (for example Java or databases), such as "什麼是 OOP", "what is class", "what is inheritance", or "explain polymorphism". Produces two outputs in one turn, an answer-me-with-html page for adult readers, and a kid-friendly ELI5 (age 10) markdown file. Saves both in the course folder under Gen-asking-for-me/Gen-asking-for-me-study/, in a folder named after the topic.
 ---
 
 # Asking for me: study
@@ -31,7 +31,7 @@ Follow the `answer-me-with-html` skill. For a non-OOP topic, such as SQL or data
 4. **Four core ideas**: inheritance, polymorphism, encapsulation, abstraction. One short panel each, or one table.
 5. **Summary table**: term, plain meaning, short example.
 
-Render with `--no-open`. Then copy the rendered file into the topic folder, named `<Topic> - Study.html`. The `✓` line gives the source path, usually under `~/.answer-me-with-html/pages/`.
+Render with `--no-open`. Then copy the rendered file into the topic folder, named `<Topic> - Study.html`. The line with the check mark gives the source path, usually under `~/.answer-me-with-html/pages/`.
 
 Then make a PDF copy in the same folder. The page is a single self-contained HTML file, so headless Chromium can print it:
 
@@ -54,6 +54,7 @@ Write for a ten-year-old. Write a markdown file, `<Topic> - ELI5.md`, in the sam
 - Do not overwrite an existing file. If the name is taken, add a suffix with the date.
 - Do not commit unless the user asks.
 - Do not copy text from the course slides or the sample papers. Explain the idea in your own words.
+- If the `answer-me-with-html` renderer or `qpdf` fails or is missing, say which one failed and stop; do not improvise a different renderer.
 
 ## 5. Reply
 

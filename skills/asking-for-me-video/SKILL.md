@@ -1,6 +1,6 @@
 ---
 name: asking-for-me-video
-description: Use when the user asks for an animated video lesson, "asking-for-me-video", or an explainer video with human-sounding narration on any topic, in any course. Produces one standalone HTML video page whose narration is spoken by the Gemini TTS API, using the same scenes and beats as the answer-me-with-html video mode. Saves under "<course folder>/Gen-asking-for-me/Gen-asking-for-me-video/<Topic>/".
+description: Use when the user asks for an animated video lesson, "asking-for-me-video", or an explainer video with human-sounding narration on any topic, in any course. Produces one standalone HTML video page whose narration is spoken by the Gemini TTS API, using the same scenes and beats as the answer-me-with-html video mode. Saves under Gen-asking-for-me/Gen-asking-for-me-video/ inside the course folder, in the topic folder.
 ---
 
 # Asking for me: video

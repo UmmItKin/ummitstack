@@ -5,7 +5,8 @@ Message = [from index, to index, label].
 """
 import json, sys
 AMBER, GREEN, RULE, TEXT, MONO = '#FFBF00', '#88C996', '#185E2B', '#B8FFCC', 'font-family="Share Tech Mono, ui-monospace, monospace"'
-s = json.load(sys.stdin); x0, y0, w = s['x'], s['y'], s['w']
+spec = open(sys.argv[1], encoding="utf-8") if len(sys.argv) > 1 else sys.stdin
+s = json.load(spec); x0, y0, w = s['x'], s['y'], s['w']
 n = len(s['lifelines']); xs = [round(x0 + 68 + i * (w - 136) / (n - 1)) for i in range(n)]
 rows = sum(len(sec['messages']) for sec in s['sections']); h = 24 * len(s['sections']) + 26 * rows + 20
 out = [f'  <g id="sequence" data-pptx-bounds="{x0} {y0} {w} {h + 60}">']

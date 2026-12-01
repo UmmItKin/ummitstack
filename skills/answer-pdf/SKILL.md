@@ -70,7 +70,7 @@ magick -size 2560x1440 xc:'#dddddd' -gravity center -pointsize 120 -annotate 0 "
 make
 ```
 
-`make` converts each `screenshots/*.png` to `jpg/*.jpg` (xelatex takes minutes on full-size PNGs) and then runs pandoc. `jpg/` is ignored by git. The files worth keeping are `screenshots/`, `answer.md`, `Makefile`, `header.tex`, `style.tex`, `codetitle.lua` and the PDF. Keep `private.tex` out of any public repository.
+`make` converts each `screenshots/*.png` to `jpg/*.jpg` (xelatex takes minutes on full-size PNGs) and then runs pandoc. `jpg/` is ignored by git. The files worth keeping are `screenshots/`, `answer.md`, `Makefile`, `header.tex`, `style.tex`, `codetitle.lua` and the PDF. Keep `private.tex` out of any public repository. If `make` fails, show the last lines of the failing stage (pandoc, xelatex or magick) and stop; if `private.tex` is missing, say which name and SID fields it needs and point at `templates/private.example.tex`, and do not build with anyone else's details.
 
 Check the result before reporting done. Render the first pages and look at them:
 

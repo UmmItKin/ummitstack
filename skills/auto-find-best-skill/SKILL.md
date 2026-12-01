@@ -19,6 +19,6 @@ This works in Claude Code only, because it uses a session hook. In another agent
 
 ## The rule while it is on
 - Before starting a task, look at the available skills list and pick the one whose description fits best. Prefer the most specific skill, and invoke it with the Skill tool before doing the work yourself.
-- If none fits, run `npx skills find <short query>` (the find-skills skill describes it) and show the user the best candidates.
+- If none fits, run `npx skills find <short query>` (the find-skills skill describes it) and show the user the best candidates. If npx is missing, the network is unavailable or the search fails, say the search is unavailable, keep using the installed skills, and still ask before any install.
 - Never install a skill without asking first. A skill runs with full agent permissions, so name the source and ask.
 - Do not search the remote list when an installed skill already fits.

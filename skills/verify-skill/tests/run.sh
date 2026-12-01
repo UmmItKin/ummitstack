@@ -45,6 +45,20 @@ expect "an email address fails" 1 python3 "$s" "$T/mail"
 mk orphan
 printf '#!/usr/bin/env python3\n"""Usage: lost.py"""\n' > "$T/orphan/scripts/lost.py"
 python3 "$s" "$T/orphan" 2>&1 | grep -q 'WARN scripts/lost.py' && ok "an unreferenced script is warned about" || bad "an unreferenced script is not warned about"
+mk readme
+printf 'notes\n' > "$T/readme/README.md"
+expect "a README.md inside the skill fails" 1 python3 "$s" "$T/readme"
+mk bad_kebab
+expect "a name with an underscore that matches its folder fails kebab-case" 1 python3 "$s" "$T/bad_kebab"
+mk claude-tool
+expect "a name that starts with claude fails" 1 python3 "$s" "$T/claude-tool"
+mk xmltag
+printf -- '---\nname: xmltag\ndescription: Does a <thing>. Use when asked.\n---\n\n# xmltag\n\nRun scripts/ok.py.\n' > "$T/xmltag/SKILL.md"
+expect "an XML tag in the frontmatter fails" 1 python3 "$s" "$T/xmltag"
+mk longskill
+python3 -c 'print("---\nname: longskill\ndescription: Does a thing. Use when asked.\n---\n\n# longskill\n\nRun scripts/ok.py.\n\n" + "word " * 5001)' > "$T/longskill/SKILL.md"
+python3 "$s" "$T/longskill" >"$T/long.txt" 2>&1
+[ $? -eq 0 ] && grep -q "over the 5,000-word guide limit" "$T/long.txt" && ok "a SKILL.md over 5,000 words is warned about" || bad "an over-long SKILL.md is not warned about"
 L=$here/../scripts/leak_scan.py
 R=$T/repo
 mkdir -p "$R" && cd "$R" && git init -q && git config user.email a@example.com && git config user.name t

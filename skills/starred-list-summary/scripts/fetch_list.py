@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Usage: fetch_list.py LIST [--json] [--limit N]
-       fetch_list.py --lists USER
+       fetch_list.py --lists [USER]
 LIST is a GitHub star list URL (https://github.com/stars/USER/lists/SLUG) or USER/SLUG.
 Prints the repositories in the list, most starred first, one line each. --json prints everything as JSON.
---lists prints the star lists of a user. Read-only; it uses `gh api graphql`, so gh must be installed and logged in.
+--lists prints the star lists of a user, the current gh user when USER is omitted. Read-only; it uses `gh api graphql`, so gh must be installed and logged in.
 Exit 1: an error with the reason on stderr."""
 import json, re, subprocess, sys
 
@@ -38,6 +38,10 @@ def user_lists(user):
         if not page["pageInfo"]["hasNextPage"]:
             return out
         cursor = page["pageInfo"]["endCursor"]
+
+
+def current_user():
+    return gh("query{viewer{login}}")["viewer"]["login"]
 
 
 def parse(arg):
@@ -83,8 +87,9 @@ def main():
         limit = int(a[a.index("--limit") + 1])
         del a[a.index("--limit"):a.index("--limit") + 2]
     a = [x for x in a if x != "--json"]
-    if a[:1] == ["--lists"] and len(a) == 2:
-        for l in user_lists(a[1]):
+    if a[:1] == ["--lists"] and len(a) <= 2:
+        user = a[1] if len(a) == 2 else current_user()
+        for l in user_lists(user):
             print(f"{l['slug']} | {l['name']} | {l['items']['totalCount']} items" + (" | private" if l["isPrivate"] else ""))
         return
     if len(a) != 1:

@@ -24,5 +24,5 @@ rm -f "$t"
 if command -v pwsh >/dev/null 2>&1; then
   pwsh -NoProfile -Command "\$e=\$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$d/collect.ps1',[ref]\$null,[ref]\$e); if (\$e) { \$e | ForEach-Object { \$_.ToString() }; exit 1 }" \
     || { echo "FAIL: collect.ps1 does not parse"; exit 1; }
-else echo "skip: collect.ps1 parse check (no pwsh)"; fi
+else echo "note: collect.ps1 parse check not run (no pwsh)"; fi
 echo PASS

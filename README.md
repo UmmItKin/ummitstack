@@ -173,6 +173,13 @@ Builds one PDF with pandoc and xelatex: title page with name and SID, contents, 
 </details>
 
 <details>
+<summary><b>score-skill</b>: score a skill against the guide, with a number and the gaps</summary>
+
+`/score-skill <skill-dir>` runs one script over a skill and prints a weighted score out of 100: frontmatter and naming, trigger wording, progressive disclosure, instructions, and evidence from the static check and the skill's own tests. A hard failure caps the score and exits 1. `--tests` includes the test pass rate, `--json` writes the full result, and a folder of skills scores every one. The rubric is in `references/rubric.md`. Needs python3.
+
+</details>
+
+<details>
 <summary><b>auto-find-best-skill</b>: make Claude Code pick the best installed skill in every session</summary>
 
 `/auto-find-best-skill on|off|status` adds or removes one SessionStart hook in `~/.claude/settings.json`. The hook prints a short reminder at the start of every session, so Claude checks the installed skills for the best match before each task and searches with `find-skills` only when none fits. It never installs a skill without asking. It keeps your other settings and hooks, keeps a one-time copy of the original file, and refuses to touch a settings file that is not valid JSON. Claude Code only.

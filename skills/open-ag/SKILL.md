@@ -12,15 +12,22 @@ Usage: `/open-ag <url> [--browser chromium|chrome|brave|testing]`. Quote the URL
 
 ## Check first
 
-If you do not already know from memory or this session that this machine has `agent-browser` and a browser, read `<skill-dir>/README.md` and follow it before opening.
+Run this before opening, every time, even if an earlier session said it passed:
+
+```sh
+command -v agent-browser
+```
+
+If it fails, tell the user in one line that it installs with `npm i -g agent-browser`, and stop.
 
 ## Choose the browser
 1. Run `sh <skill-dir>/scripts/detect.sh`. Each line is `key`, label, path and profile, separated by tabs.
-2. If `--browser <key>` was given, use that key. If it is not in the list, say which keys are available and stop.
-3. If the list has one line, use it without asking.
-4. If it has two or more, ask once with a single-select menu (AskUserQuestion) that lists the labels in the order printed, and no other question. If the user already chose a browser earlier in this session, use that one without asking again, unless they ask to change.
+2. If it exits 1 or prints nothing, no Chromium, Chrome, Brave or agent-browser browser is usable: tell the user to install one of them, or run `agent-browser install` for Chrome for Testing, and stop.
+3. If `--browser <key>` was given, use that key. If it is not in the list, say which keys are available and stop.
+4. If the list has one line, use it without asking.
+5. If it has two or more, ask once with a single-select menu (AskUserQuestion) that lists the labels in the order printed, and no other question. If the user already chose a browser earlier in this session, use that one without asking again, unless they ask to change.
 
 ## Open
-`sh <skill-dir>/scripts/open.sh <key> "<url>"`. It opens a visible window with that browser's saved profile and prints the page that opened. Reply with that URL on one line.
+`sh <skill-dir>/scripts/open.sh <key> "<url>"`. It opens a visible window with that browser's saved profile and prints the page that opened. Reply with that URL on one line. If it exits 2, say which keys `detect.sh` lists now and stop.
 
 Brave has its own profile folder (`~/.agent-browser-profile-brave`), so it never shares a profile with Chromium or Chrome. The others keep using `~/.agent-browser-profile`.

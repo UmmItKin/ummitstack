@@ -35,7 +35,7 @@ Return one JSON object: {"answers": {"<id>": <answer>}, "ambiguous": ["<id>"]}
 Items: <quiz and blank items with answer, hint, why and explain removed>
 ```
 
-Save the `answers` object as `solver.json`: `{"answers": {...}}`.
+Save the solver's whole JSON object as `solver.json`, including `ambiguous`, so `validate.py` can reject an ambiguous item.
 
 ## Refute (all profiles)
 

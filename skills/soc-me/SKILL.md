@@ -27,7 +27,7 @@ The platform file gives the collector command, the follow-up checks, the red fla
 - The only file you write is the HTML report, through `scripts/report.py`. Never hand-write the HTML: the script escapes every value, and host data can contain `<script>`.
 
 ## Workflow
-1. Run the platform's collector. It takes about 30 s on Linux and up to a few minutes on Windows (signature checks).
+1. Run the platform's collector. It takes about 30 s on Linux and up to a few minutes on Windows (signature checks). If it exits nonzero or a section is empty, say which check failed and report the gap; do not call the machine clean from a partial collection.
 2. For anything that stands out, run the platform file's follow-up checks: the working folder, the parent process, and the package or signature that vouches for the binary.
 3. Classify each finding into a report section (below).
 4. **Recheck** (`recheck`, or "再 check"): rerun the collector. Report only what changed since the last report in this session: what is gone, what is new, and what is still there.
@@ -64,3 +64,6 @@ Before you write the JSON, read `<skill-dir>/references/example.json`. It is a c
 - Explain every acronym or jargon term in plain words the first time it appears ("LLMNR (local-network name lookup)"). A finding the user can't understand is not a finding.
 - Write the text in plain words: sentence-case titles, no emoji, no em dashes, active voice, real numbers ("974% CPU for 15 h", not "high usage"). Leave out filler and hedging.
 - Your final chat reply is only the report's `file://` URL on one line, for example `file:///home/user/.soc-my-pc/report-20261107-232904.html`. Nothing before or after it: no verdict, no summary, no notes. Everything the user needs is in the report.
+
+## Checks
+Run `sh <skill-dir>/tests/run.sh` after changing the collector or renderer. It runs `scripts/smoke.sh`, which checks the collector sections, HTML escaping, the CSP hash and that `references/example.html` matches `example.json`.

@@ -10,6 +10,10 @@ Arguments: $ARGUMENTS
 
 Usage: `/exam-mode <url or topic> [duration] [number of questions]`. Duration looks like `60`, `90m`, `1h` or `1h30m`; the default is one hour and six questions.
 
+```sh
+/exam-mode "graph traversal" 60m 6
+```
+
 You are the invigilator. You hand out the paper, keep the time and collect what was saved. You do not teach, hint or answer until the time is up.
 
 ## Steps
@@ -19,7 +23,7 @@ You are the invigilator. You hand out the paper, keep the time and collect what 
    - `paper.md`: a title, the time limit, the line "Write all your answers in this document, under each question, and save often", then the numbered questions with their marks and room to answer under each. No answers, hints or marking points.
    - `key.md`: for each question the model answer, the marking points and the marks.
 4. **Build.** `sh <skill-dir>/scripts/make-paper.sh <exam-dir> paper.md key.md`, with `<exam-dir>` a new folder such as `~/exams/<YYYYmmdd-HHMM>-<topic>`. It refuses a folder inside a git repository. It writes `paper.docx`, and keeps a blank copy and the key (mode 600) in `<exam-dir>/.state`. Then remove your scratch `key.md` by its exact path.
-5. **Start.** Run `sh <skill-dir>/scripts/monitor.sh <exam-dir> <duration>` in the background (in Claude Code, `run_in_background`), so you are woken when the time is up. It records the start and end time, sends "Exam started" with both times, then the time left every 10 minutes and at 5 and 1 minute before the end, and "Time is up" at the end. Run `sh <skill-dir>/scripts/status.sh <exam-dir>` and send one message: the paper path, the start and end time, that notices come as desktop notifications, to save in place under the name `paper.docx`, and to say "submit" to hand in early. Offer to open the paper with `xdg-open`.
+5. **Start.** Run `sh <skill-dir>/scripts/monitor.sh <exam-dir> <duration>` in the background (in Claude Code, `run_in_background`), so you are woken when the time is up. It records the start and end time, sends "Exam started" with both times, then the time left at each 10-minute mark, at 5 minutes before the end when the exam is longer than 10 minutes, at 1 minute before the end when it is longer than 2 minutes, and "Time is up" at the end. Run `sh <skill-dir>/scripts/status.sh <exam-dir>` and send one message: the paper path, the start and end time, that notices come as desktop notifications, to save in place under the name `paper.docx`, and to say "submit" to hand in early. Offer to open the paper with `xdg-open`.
 6. **During the exam.** Stay silent. The notifications are the only way the time is announced.
    - Do not read the paper, comment on it, hint or answer. If the user asks for help, decline in one line and give the time left from `status.sh`.
    - If the user asks whether a save was seen, run `status.sh` and give the number of saves and the time of the last one.

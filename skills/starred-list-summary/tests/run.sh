@@ -17,6 +17,7 @@ for a in "$@"; do
   case "$a" in query=*) q=${a#query=} ;; cursor=*) cursor=${a#cursor=} ;; esac
 done
 case "$q" in
+  *viewer*) printf '{"data":{"viewer":{"login":"someone"}}}' ;;
   *"node(id"*) if [ -z "$cursor" ]; then cat "$FAKE_DIR/page1.json"; else cat "$FAKE_DIR/page2.json"; fi ;;
   *) cat "$FAKE_DIR/lists.json" ;;
 esac
@@ -40,7 +41,8 @@ grep -q "bob/beta .*ARCHIVED" "$T/out.txt" && ! grep "ann/alpha" "$T/out.txt" | 
 grep -q "cat/gamma .* | -$" "$T/out.txt" && ok "an empty description prints as a dash" || bad "an empty description is not handled"
 g someone/tools --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d['repositories'])==3 and d['not_repositories']==1 and d['repositories'][0]['nameWithOwner']=='bob/beta'" && ok "--json is valid and complete" || bad "--json is wrong"
 [ "$(g someone/tools --limit 1 | grep -c ' stars ')" -eq 1 ] && g someone/tools --limit 1 | head -1 | grep -q "showing the top 1" && ok "--limit cuts the list and says so" || bad "--limit is wrong"
-g --lists someone | grep -q "^misc | Misc | 0 items | private" && ok "--lists shows the lists and marks a private one" || bad "--lists is wrong"
+g --lists someone >"$T/lists-user.txt" 2>&1 && grep -q "^misc | Misc | 0 items | private" "$T/lists-user.txt" && ok "--lists shows the lists and marks a private one" || bad "--lists is wrong"
+g --lists >"$T/lists-current.txt" 2>&1 && cmp -s "$T/lists-current.txt" "$T/lists-user.txt" && ok "--lists without a user uses the current gh user" || bad "--lists without a user does not use the current gh user"
 g someone/nope >"$T/nope.txt" 2>&1; code=$?
 [ "$code" -eq 1 ] && grep -q "no list 'nope'.*tools, misc" "$T/nope.txt" && ok "an unknown list is an error that shows the available lists" || bad "an unknown list is not handled (exit $code)"
 g "not a list" >/dev/null 2>&1; [ $? -eq 1 ] && ok "a bad argument is an error" || bad "a bad argument was accepted"

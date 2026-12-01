@@ -13,7 +13,7 @@ Usage: `/verify-skill <skill-dir> [sample-input]`. The skill dir is a folder wit
 A skill that passes its author's own tests can still fail for a reader who has no memory of how it was built. Three cold-start runs on a PDF skill each found a real bug that its own tests had missed: a required file with no producer, a gate that did not block closing, and a stop path that was documented in one place only. This skill makes that check routine.
 
 ## Rules
-- Never edit the skill under test until the cold-start run has reported. Fix what it reports, at the highest level that works: a script or gate first, a test second, wording last.
+- Do not change behavior or rewrite wording on your own before the cold-start run has reported. Fix static errors and failing tests first; then fix what the cold-start report lists, at the highest level that works: a script or gate first, a test second, wording last.
 - The cold-start subagent is `sonnet` at low effort, never another model or a higher effort, and fresh every round. It reads only the SKILL.md and the files that SKILL.md points to. Never tell it how the skill works or what went wrong before.
 - Never commit, push or delete anything. Report what you changed.
 - Never accept a loss or choose an option on the skill's behalf during the cold-start run. The subagent takes the safest option and says so.
@@ -21,7 +21,7 @@ A skill that passes its author's own tests can still fail for a reader who has n
 
 ## Steps
 1. **Static.** `python3 <this-skill-dir>/scripts/static_check.py <skill-dir>`. Fix every ERROR. Read the WARN lines and fix the ones that are real. Rerun until there are no errors.
-2. **Tests.** If the skill has `tests/run.sh`, run `sh tests/run.sh`. A failure or a crash counts as a failure. Fix the skill, not the test, unless the test is wrong, and say why.
+2. **Tests.** If the skill has `tests/run.sh`, run `sh <skill-dir>/tests/run.sh`. A failure or a crash counts as a failure. Fix the skill, not the test, unless the test is wrong, and say why.
 3. **Sample input.** Use the sample input from the arguments. Otherwise look for `tests/make_fixture.py` or a fixture folder in the skill and generate one in a scratch folder. If there is none, ask once with a menu: give a path, let the skill author a fake sample, or skip the cold-start run (and say in the report that the skill was not run cold). Never use a file with real personal content.
 4. **Cold start.** Start one fresh subagent with the prompt in `references/cold-start.md`, filled in with the skill dir, the sample input and a new empty out-dir. Do not run the skill yourself at the same time.
 5. **Sort the report.** Each point the subagent lists is one of: a bug (the skill does the wrong thing or lets a wrong result through), a gap (something is missing, such as a file nothing writes or a step that is not documented), or a limitation of the test (for example the subagent cannot ask a question). Fix bugs and gaps. Ignore limitations, but note them.

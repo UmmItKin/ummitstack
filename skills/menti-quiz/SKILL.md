@@ -5,7 +5,11 @@ description: Use when the user types /menti-quiz or asks to join, follow or answ
 
 # Menti quiz runner
 
+`<Course folder>` is the course the quiz belongs to, such as `Java` or `Databases`. If the course is unclear, ask before opening the quiz.
+
 ## Start
+
+First check `command -v agent-browser`; if it is missing, tell the user how to install it and stop. Then find the browser: use `/usr/bin/chromium` when it exists, otherwise take the first path printed by `command -v chromium`, `command -v chromium-browser`, `command -v google-chrome-stable` or `command -v google-chrome`. If none is found, tell the user to install Chromium or Chrome and stop; otherwise use the path found in place of `/usr/bin/chromium` below.
 
 ```sh
 agent-browser --headed --executable-path /usr/bin/chromium --profile ~/.agent-browser-profile open "https://www.menti.com"

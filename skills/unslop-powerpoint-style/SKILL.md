@@ -1,6 +1,6 @@
 ---
 name: unslop-powerpoint-style
-description: Make a ppt-master deck look designed instead of generated. Phase 1 applies the structural style (zones, boundaries, sequence diagrams, chevron flows, code panels, hand-drawn frames and lines), phase 2 copies the nearest slide template and replaces its content, and both end by rendering and viewing every touched slide. Use when drawing or restyling slides or diagrams in a ppt-master SVG deck, or when a deck looks generated.
+description: Make a ppt-master deck look designed instead of generated. Phase 1 applies the structural style (zones, boundaries, sequence diagrams, chevron flows, code panels, hand-drawn frames and lines), phase 2 copies the nearest slide template and replaces its content, and both end by rendering and viewing every touched slide. Use when drawing or restyling slides or diagrams in a ppt-master SVG deck, such as a deck that looks generated, or when the user asks for zones, a boundary, a sequence diagram or a chevron flow.
 ---
 
 # Unslop a PowerPoint deck

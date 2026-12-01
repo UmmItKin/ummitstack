@@ -4,7 +4,13 @@
 import json, os, sys
 
 path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.claude/settings.json")
+path = os.path.realpath(path)
 want = {"commit": "", "pr": ""}
+mode = None
+try:
+    mode = os.stat(path).st_mode & 0o777
+except FileNotFoundError:
+    pass
 try:
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
@@ -25,5 +31,7 @@ tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
     f.write("\n")
+if mode is not None:
+    os.chmod(tmp, mode)
 os.replace(tmp, path)
 print("set")

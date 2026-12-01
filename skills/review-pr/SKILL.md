@@ -37,6 +37,7 @@ Accepted forms: a PR number, a PR URL, a branch, or nothing for the current bran
 3. Review the change: correctness, security, tests, scope, and anything the PR claims that the code does not do. Run the project's tests or build in the clone when they are quick and need no secrets; report what you ran and the result. Never fetch or print secrets.
 
 4. UI check. Treat the PR as UI if it changes frontend files (`.html`, `.css`, `.scss`, `.vue`, `.svelte`, `.astro`, `.jsx`, `.tsx`) or pages, components, layouts or styles.
+   - Check `command -v agent-browser` before starting any server. If it is missing, say how to install it (its upstream instructions or the system package manager) and stop; never install it yourself.
    - Make a second copy at the point the PR branched from, so you can show before and after:
      ```sh
      base=$(git merge-base origin/<baseRefName> HEAD)

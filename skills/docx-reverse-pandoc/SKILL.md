@@ -10,6 +10,14 @@ Arguments: $ARGUMENTS
 
 Usage: `/docx-reverse-pandoc <file.docx> [out-dir] [--profile quick|standard|deep]`. With no file, ask for one. The default out-dir is `<name>-src` in the current directory, and the default profile is `quick`.
 
+Example, phases 0 to 3 for `report.docx` in the current directory:
+```sh
+python3 <skill-dir>/scripts/run.py init report-src --input report.docx --profile quick
+python3 <skill-dir>/scripts/inventory.py report.docx > report-src/inventory-original.txt
+python3 <skill-dir>/scripts/coverage.py report.docx report-src
+sh <skill-dir>/scripts/reverse.sh report.docx report-src
+```
+
 A rebuild that looks right in the XML can still be wrong on the page, and one that looks right on one page can still have lost a font, a spacing or a table border. So this skill runs in phases, and a phase is done only when its artifact exists and its gate passes. `references/phases.md` has the commands, artifacts, gates and subagent roles.
 
 ## Rules
@@ -21,7 +29,7 @@ A rebuild that looks right in the XML can still be wrong on the page, and one th
 - Some features are not kept (VML-only text boxes, shapes nested in a text box, comments, content controls other than the table of contents). `coverage.py` lists them as `unhandled`. Stop and ask, or suggest python-docx instead. Floating shapes and Word text boxes are kept: box text sits between `<!-- TEXTBOX N -->` markers in `doc.md`.
 - Every subagent is `sonnet` at low effort, never another model or a higher effort. A subagent only looks; it never edits.
 - At most 3 fix rounds. Then report what is left.
-- If a gate fails and cannot be fixed, tell the user what is lost and let them decide. If they accept, record it as an accepted finding (see `references/phases.md`). If nobody can decide, end with `run.py stop <out> "<reason>"`, which writes `REPORT.md` as an incomplete run. Never pass `--accept-unsupported` or accept a finding on your own.
+- If a gate fails and cannot be fixed, tell the user what is lost and let them decide. If they accept, record it as an accepted finding (see `references/phases.md`). If nobody can decide, end with `run.py stop <out> "<reason>"`, which writes `REPORT.md` as an incomplete run. Never pass `--accept` or accept a finding on your own.
 
 ## Phases
 Record each with `run.py phase <out> <id> done` (ids: `setup`, `fonts`, `coverage`, `reverse`, `rebuild`, `verify-structure`, `verify-look`, `fix`, `report`; a skipped phase needs a note: `run.py phase <out> fix skipped "nothing to fix"`).

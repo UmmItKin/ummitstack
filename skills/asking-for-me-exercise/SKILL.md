@@ -1,6 +1,6 @@
 ---
 name: asking-for-me-exercise
-description: Use when the user asks for fill-in-the-blank practice, coding exercises, "drag the correct word into the blank", or a single-page exercise set on a topic, such as "做 3 條 Java 填空題" or "exercise on inheritance". Produces one self-contained interactive HTML page with fill-in-the-blank exercises (click or drag a word into the blank, then check). Saves under "<course folder>/Gen-asking-for-me/Gen-asking-for-me-exercise/<Topic>/".
+description: Use when the user asks for fill-in-the-blank practice, coding exercises, "drag the correct word into the blank", or a single-page exercise set on a topic, such as "做 3 條 Java 填空題" or "exercise on inheritance". Produces one self-contained interactive HTML page with fill-in-the-blank exercises (click or drag a word into the blank, then check). Saves in the course folder under Gen-asking-for-me/Gen-asking-for-me-exercise/, in a folder named after the topic.
 ---
 
 # Asking for me: exercise
@@ -78,9 +78,16 @@ Copy the template to `<course folder>/Gen-asking-for-me/Gen-asking-for-me-exerci
 - `QUESTIONS`: `title`, `use` (table names to show), `steps` (each with `kw`, `q`, `options`, `answers`, `hint`, `why`), and `result` (the rows the full SQL returns on the sample data).
 - Work out every `result` by hand from the sample rows, and check that `answers[0]` is one of the `options`. Answers are compared without spaces and case.
 
-## 4a. Make the PDF copy
+## 4a. PDF copy only when asked
 
-After the HTML is saved, print it to PDF in the same folder with headless Chromium, the same command as `asking-for-me-quiz`. The 詳解 panels and the buttons do not work in the PDF, which is expected. Check the page count with `qpdf --show-npages`.
+The page is one HTML file; do not render a PDF unless the user asks. If asked, print it with headless Chromium and check the page count:
+
+```bash
+cd "<topic folder>" && chromium --headless --no-sandbox --disable-gpu --no-pdf-header-footer --print-to-pdf="$PWD/<Topic> - Exercise.pdf" "file://$PWD/<Topic> - Exercise.html"
+qpdf --show-npages "<Topic> - Exercise.pdf"
+```
+
+The 詳解 panels and the buttons do not work in the PDF, which is expected.
 
 ## 5. Check the page
 
@@ -91,6 +98,7 @@ Open the file in a browser if you can. If you cannot, say so in the reply. The p
 - Do not overwrite an existing file. If the name is taken, add a suffix with the date.
 - Do not commit unless the user asks.
 - Do not reproduce long passages from the course material or other sites.
+- If `node --check` fails or an answer is not in `options`, fix the page and re-check; do not save a page that fails the check.
 
 ## 7. Reply
 

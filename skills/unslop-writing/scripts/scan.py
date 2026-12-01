@@ -6,7 +6,7 @@ import re, sys
 from collections import namedtuple
 
 I = re.I
-ARROWS = "←↑→↓⇒⟶➜➡"
+ARROWS = "".join(map(chr, (0x2190, 0x2191, 0x2192, 0x2193, 0x21D2, 0x27F6, 0x279C, 0x27A1)))
 EMOJI = "[\U0001F300-\U0001FAFF✅❌✨⚠⭐]"
 
 Rule = namedtuple("Rule", "id strength regex message")
@@ -26,7 +26,7 @@ RULES = [Rule(*r) for r in [
      "run-up before the point: start with the point"),
     ("strawman", "strong", re.compile(r"\b(?:to be clear|don'?t get me wrong|i'?m not saying|this isn'?t (?:mainly )?about|a tempting approach|one might be tempted|you might think|it would be easy to just)\b", I),
      "arguing with no one: drop it or state the real claim"),
-    ("dash", "strong", re.compile("[—–]|\\s--\\s"),
+    ("dash", "strong", re.compile("[" + chr(0x2014) + chr(0x2013) + "]|\\s--\\s"),
      "em dash, en dash or double hyphen: use a period, comma, colon or parentheses"),
     ("arrow", "strong", re.compile("[" + ARROWS + "]|(?<!-)(?:->|=>)|[-=]&gt;"),
      "arrow character in prose: write the word, or draw the arrow in a diagram"),

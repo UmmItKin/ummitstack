@@ -18,7 +18,7 @@ Usage: `/make-deck-from-repo <repo-path-or-GitHub-repo> [--from N]`. If the repo
 - Stop any server or browser you started when the run ends.
 
 ## Phase 0: check and intake
-1. Check the tools once: `git`; `gh` only for a GitHub repository; `agent-browser` only when the style source is a website; the installed `ppt-master` skill; `rsvg-convert`. If one is missing, say how to install it and stop. Never install it yourself.
+1. Check the tools once: `git`; `gh` only for a GitHub repository; `agent-browser` only when the style source is a website; the installed `ppt-master`, `learn-working-principle`, `unslop-powerpoint-style` and `presentation-deck` skills; `rsvg-convert`. If one is missing, say how to install it and stop. Never install it yourself.
 2. Ask the user all of these in **one message**, each with your recommended answer, and wait. "You decide" for any item, or for all of them, means use the recommended answers and report them once:
    - **Audience.** Recommended: people new to the project.
    - **Key message.** Recommended: what it is, how it works, how to run it.

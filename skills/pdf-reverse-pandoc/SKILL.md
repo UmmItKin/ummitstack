@@ -37,7 +37,15 @@ Record each with `run.py phase <out> <id> done` (ids: `setup`, `fonts`, `recon`,
 8. **report.** `run.py gates <out>`, then `run.py report <out>`. `report` refuses while a phase, gate or high or medium finding is open, and it is the only command that completes a run.
 
 ## Editing
-Change only the text inside the quotes of `doc.typ`. Each `#place(...)` line is one run; keep its position and font arguments. After editing, run `build.sh`, then `verify.py` again; position and size should still pass, and `fidelity.py` will list the text you changed as differences, which is expected.
+Change only the text inside the quotes of `doc.typ`. Each `#place(...)` line is one run; keep its position and font arguments. For example, change
+```typst
+#place(top + left, dx: 72.00pt, dy: 96.00pt, text(font: ("Liberation Serif",), size: 11pt, fill: black)[#"Old sentence."])
+```
+to
+```typst
+#place(top + left, dx: 72.00pt, dy: 96.00pt, text(font: ("Liberation Serif",), size: 11pt, fill: black)[#"New sentence."])
+```
+and leave everything before the final `[...]` alone. After editing, run `build.sh`, then `verify.py` again; position and size should still pass, and `fidelity.py` will list the text you changed as differences, which is expected.
 
 ## Fonts
 The original PDF embeds its fonts, but the rebuild needs them installed. When `pdfinfo.py` or `reverse.py` reports a font that is not installed, show a menu with AskUserQuestion, one question (if you have no such tool, ask the same three options in plain text):
