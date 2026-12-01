@@ -28,7 +28,11 @@ Applying "the style" from colour and line rules alone changes nothing a person c
 1. Copy the nearest file from `templates/` to the slide's `svg_output/NN_name.svg`. Do not redraw it.
 2. Replace the content only: text, labels, counts, section names. Keep the structure, the layer order and each group's `data-pptx-bounds`.
 3. Swap the template's palette and font for the deck's own (see the palette note in `references/style.md`).
-4. Sequence diagrams: run `python3 <skill-dir>/scripts/sequence.py spec.json > group.svg` and paste the group in, instead of placing arrows by hand. The docstring has the spec format.
+4. Sequence diagrams: run the command below and paste the group in, instead of placing arrows by hand. The docstring has the spec format.
+
+   ```sh
+   python3 <skill-dir>/scripts/sequence.py spec.json > group.svg
+   ```
 5. Remove template content that is not about this slide.
 
 ## Look at every slide (mandatory)

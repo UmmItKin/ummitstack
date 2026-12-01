@@ -24,6 +24,12 @@ Accepted: one or more file paths, or pasted text. With no argument, ask what to 
 3. **Rewrite.** State each point directly. Keep every supported claim, cut sentences that add nothing, vary sentence length, and rewrite the paragraph around its main point when a sentence stays awkward. Do not patch flagged phrases one by one.
 4. **Check.** Run the scan again; it must report no strong tells. Then compare with the original: nothing may be added, and nothing may be lost unless a pattern called for cutting it. Look last for the five tells that most often survive: a not-X-but-Y contrast, a one-line closer, a dash, a triad, a decorative bold label.
 
+## Example
+```sh
+python3 <skill-dir>/scripts/scan.py docs/readme.md
+```
+If the scan exits 1, strong tells were found. That is the expected first result, not a crash: rewrite the text, then scan again until it exits 0.
+
 ## Output
 - **Files:** write only the final text to each file, then give a short summary of what changed and which weak tells you left on purpose.
 - **Pasted text:** return the remaining tells, then the final text.

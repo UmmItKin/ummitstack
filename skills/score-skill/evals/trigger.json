@@ -1,0 +1,22 @@
+[
+  {"query": "We're about to publish this repo of agent skills. Audit every skill in skills/ against the Anthropic guide, give each a score, and list the hard-gate failures with the exact file and line.", "should_trigger": true},
+  {"query": "I've been building skills for a few weeks and I don't know which ones are any good. Can you score all of them, rank them, and tell me the three worth fixing first?", "should_trigger": true},
+  {"query": "我的 skills 資料夾裡有三十幾個 skill，下週要開源。幫我逐一評分，列出不符合 Anthropic 指南的地方，給我一個總表。", "should_trigger": true},
+  {"query": "Before I improve skills/council, I want a baseline. Score it against the guide and show me every failed item, then we can fix the worst one.", "should_trigger": true},
+  {"query": "Here are two implementations of the same skill. Compare them against the guide's checklist and tell me which one scores higher and why.", "should_trigger": true},
+  {"query": "Benchmark our skills repo: run the rubric over every folder, and give me the mean score and the distribution.", "should_trigger": true},
+  {"query": "Which of my skills fail the guide's checklist? Go through skills/ and list every hard-gate failure.", "should_trigger": true},
+  {"query": "給每個 skill 一個分數，列出失敗的項目，最後告訴我平均分數。", "should_trigger": true},
+  {"query": "Run the rubric on skills/open-ag and explain each failed item in one line.", "should_trigger": true},
+  {"query": "Quantify the quality of skills/exam-mode against the Anthropic guide, including the static check and its tests.", "should_trigger": true},
+  {"query": "Create a new skill for uploading files to S3, with the SKILL.md, scripts and tests.", "should_trigger": false},
+  {"query": "Review this PR for bugs and post the findings on the pull request.", "should_trigger": false},
+  {"query": "Run the tests for skills/use-proton-cli and fix any failures.", "should_trigger": false},
+  {"query": "幫我寫這個 skill 的 README，說明安裝和使用方式。", "should_trigger": false},
+  {"query": "Improve the prose in this paragraph so it sounds less like AI.", "should_trigger": false},
+  {"query": "Verify that skills/exam-mode works in a cold start with a fresh subagent.", "should_trigger": false},
+  {"query": "Explain how Claude Code loads skills and when it decides to use one.", "should_trigger": false},
+  {"query": "Fix the failing test in skills/score-skill.", "should_trigger": false},
+  {"query": "Add a reference file to skills/score-skill explaining the rubric weights.", "should_trigger": false},
+  {"query": "列出 skills/ 下面有哪些檔案，順便說每個資料夾的大小。", "should_trigger": false}
+]
