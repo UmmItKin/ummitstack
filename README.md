@@ -180,6 +180,13 @@ Builds one PDF with pandoc and xelatex: title page with name and SID, contents, 
 </details>
 
 <details>
+<summary><b>prompt-how</b>: turn a rough request into a fan-out prompt</summary>
+
+`/prompt-how <rough goal>` asks only the questions that change the prompt, decides whether the work should fan out to subagents, and returns a ready-to-paste prompt. Each agent gets disjoint files, an output path and a done check, and the prompt ends with a merge step. It writes the prompt, not the result, and offers to run it after you confirm.
+
+</details>
+
+<details>
 <summary><b>auto-find-best-skill</b>: make Claude Code pick the best installed skill in every session</summary>
 
 `/auto-find-best-skill on|off|status` adds or removes one SessionStart hook in `~/.claude/settings.json`. The hook prints a short reminder at the start of every session, so Claude checks the installed skills for the best match before each task and searches with `find-skills` only when none fits. It never installs a skill without asking. It keeps your other settings and hooks, keeps a one-time copy of the original file, and refuses to touch a settings file that is not valid JSON. Claude Code only.
