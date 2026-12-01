@@ -45,5 +45,9 @@ mail=$(sh "$here/mail.sh" 2>&1) || bad "mail.sh reported a failure or crashed"
 printf '%s\n' "$mail" | grep -E '^(PASS|FAIL)'
 pass=$((pass + $(printf '%s\n' "$mail" | grep -c '^PASS')))
 fail=$((fail + $(printf '%s\n' "$mail" | grep -c '^FAIL')))
+drive=$(sh "$here/drive.sh" 2>&1) || bad "drive.sh reported a failure or crashed"
+printf '%s\n' "$drive" | grep -E '^(PASS|FAIL)'
+pass=$((pass + $(printf '%s\n' "$drive" | grep -c '^PASS')))
+fail=$((fail + $(printf '%s\n' "$drive" | grep -c '^FAIL')))
 echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ]
