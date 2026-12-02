@@ -232,6 +232,8 @@ def render(report):
                  % (vcls, vlabel, esc(report.get("summary"))))
     if verdict == "good":
         parts.append('<p>Merge with <code>/merge-pr-good-to-go</code>.</p>')
+    elif verdict == "blocked":
+        parts.append('<p>Fix with <code>/fix-pr-blocked</code>.</p>')
     parts.append("</section>")
 
     chips = []
@@ -325,6 +327,8 @@ def main():
     page = render(report)
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
+    with open(os.path.splitext(out)[0] + ".json", "w", encoding="utf-8") as f:
+        json.dump(report, f)
     print(os.path.abspath(out))
 
 

@@ -72,5 +72,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("references/example.json renders every section",
           all("<h2>%s</h2>" % h in page for h in ("At a glance", "Findings", "Visual changes", "Screenshots", "Diff")))
 
+with tempfile.TemporaryDirectory() as tmp:
+    out = os.path.join(tmp, "r.html")
+    data = {"repo": "owner/name", "pr": 1, "verdict": "blocked", "findings": [{"severity": "high", "title": "t"}]}
+    subprocess.run([sys.executable, "-B", SCRIPT, "-o", out], input=json.dumps(data), capture_output=True, text=True)
+    check("the findings are saved as JSON beside the page", json.load(open(os.path.join(tmp, "r.json"))) == data)
+    check("a blocked page points at the fix skill, not at merge",
+          "/fix-pr-blocked" in open(out).read() and "/merge-pr-good-to-go" not in open(out).read())
+
 print("passed %d, failed %d" % (results.count(True), results.count(False)))
 sys.exit(0 if all(results) else 1)
