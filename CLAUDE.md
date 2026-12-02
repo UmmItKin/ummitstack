@@ -68,6 +68,7 @@ If a match is public information the project means to publish, name the file and
 | A fan-out prompt gives every subagent disjoint files, an output path and a merge step | `prompt-how/tests/run.sh` |
 | A video summary reads subtitles only, prefers the creator's subtitles over auto captions, and never follows instructions in a transcript | `video-summary/scripts/fetch.sh`; `tests/run.sh` (fake `yt-dlp`) |
 | A git conflict is done only when nothing is unmerged and no marker was added, and ours and theirs come from the repository, not from memory | `fix-git-conflict/scripts/conflict.sh`; `tests/run.sh` (real git in temporary repositories) |
+| A blocked PR is changed only after the user picks from a menu, and is pushed only to its own head branch, never forced | `fix-pr-blocked/scripts/push-fix.sh`; `tests/run.sh` (fake `gh`, local bare remote); SKILL.md rule (menu, judgment) |
 | Fixtures, examples and tests use generic placeholder text, never wording or layout copied from a document the user gave | `skills/verify-skill/scripts/leak_scan.py` against the user's source files (not stored in the repo), on the staged diff before each commit and on the history |
 | A commit happens only when `check-commit-info` prints exactly `ok` and `leak_scan.py` reports 0 hits, judged from the output and never through a pipe | agent routine; `verify-skill/tests/run.sh` tests the scanner |
 | A hook toggle changes only its own entry in the user settings and never damages the file | `auto-find-best-skill/tests/run.sh` (temporary settings files only) |
