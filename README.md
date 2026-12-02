@@ -65,6 +65,8 @@ In Claude Code, the first commit of a session sets `"attribution": {"commit": ""
 
 `/check-commit-info ["commit message"]` runs `scripts/check.sh` on the staged files and the message. It requires git's own `user.name` and `user.email` to be set and uses them as they are (never `--author`); if one is missing it asks you for it. It then looks for key and `.env` files, email addresses, home paths, common token formats and your own name or login, and prints only the kind and `file:line`, never the secret. Placeholders such as `/home/user` and `you@example.com` pass. `commit-regular` runs it before every commit.
 
+`/check-commit-info hook on` adds a Claude Code `PreToolUse` hook, so the check runs by itself on every commit the agent makes, in every repository. A finding stops the commit. A clean one is stopped once so the agent reads the staged diff and confirms the commit is what you asked for. `hook off` removes it.
+
 </details>
 
 <details>

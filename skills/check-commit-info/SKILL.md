@@ -1,6 +1,6 @@
 ---
 name: check-commit-info
-description: Check a commit before it is made. Git's own name and email must be set and are used as they are, and the staged changes and the message must hold no personal information such as emails, home paths, tokens, key files or the user's own name. Use before any commit, when commit-regular is on, or when the user types /check-commit-info.
+description: Check a commit before it is made. Git's own name and email must be set and are used as they are, and the staged changes and the message must hold no personal information such as emails, home paths, tokens, key files or the user's own name. Use before any commit, when commit-regular is on, when the user types /check-commit-info, or to turn on or off the Claude Code hook that runs the check before every commit.
 ---
 
 # Check commit info
@@ -27,5 +27,17 @@ The argument is optional: the planned commit message, which is checked too. The 
 4. The script cannot find phone numbers, private hostnames, or the names of a school, an employer or a private project. Read `git diff --cached` once for those before the first commit of a session.
 5. Reply with one line, `check-commit-info: ok`, or the findings as kind and `file:line`.
 
+## Hook
+Usage: `/check-commit-info hook on|off|status`. Claude Code only; in another agent, say so and stop.
+
+Run `python3 <skill-dir>/scripts/hook-toggle.py <on|off|status>` and reply with the line it prints. It edits only its own `PreToolUse` hook in `~/.claude/settings.json`. Turn it on only when the user asks, and tell them it covers every repository and starts with the next session. If the script fails, say so and do not edit the file by hand.
+
+While it is on, `scripts/hook.py` reads every Bash command and acts on `git commit`:
+- A finding from `check.sh` stops the commit and names the kind and `file:line`.
+- A clean commit is stopped once so you check what you are doing. Do the two checks it lists, then run the same command again. A new message or staged change is checked again. Never rerun it without doing the checks.
+- Stage in one call and commit in the next. `git add ... && git commit`, `-a`, paths, `--amend` and author overrides are stopped.
+
 ## Limits
 The check covers what is about to be committed. If you find personal information in earlier commits that are not pushed, tell the user. Never amend, reset or rewrite history to remove it yourself.
+
+- The hook sees only commits the agent makes with the Bash tool, not ones you type yourself or ones inside a script or `bash -c`. The review pause asks the agent to look; it cannot prove that it did. A message with `$` or a backtick is refused unless it is inside a quoted heredoc, even when single quotes would have kept it literal.

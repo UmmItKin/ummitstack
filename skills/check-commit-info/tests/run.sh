@@ -110,5 +110,9 @@ git -C "$R" remote add origin https://example.invalid/repo.git
 stage "$R" clean.txt hello
 expect "free mailbox ask" 2 "ask identity free-mailbox-email-in-public-history" "$R" ""
 
+hooked=$(sh "$here/hook.sh" 2>&1) || bad "hook.sh reported a failure or crashed"
+printf '%s\n' "$hooked" | grep -E '^(PASS|FAIL)'
+pass=$((pass + $(printf '%s\n' "$hooked" | grep -c '^PASS')))
+fail=$((fail + $(printf '%s\n' "$hooked" | grep -c '^FAIL')))
 echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ]
