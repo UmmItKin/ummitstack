@@ -17,11 +17,11 @@ duration=$(printf '%s\n' "$line" | cut -d'|' -f3)
 date=$(printf '%s\n' "$line" | cut -d'|' -f4)
 video=$(printf '%s\n' "$line" | cut -d'|' -f5)
 [ -n "$video" ] || video=$url
-"$bin" --skip-download --write-subs --sub-langs "en.*,zh.*,zh-Hant.*" --convert-subs srt --no-warnings -o "$out/%(id)s.%(ext)s" "$video" >/dev/null 2>&1 || true
-sub=$(ls "$out"/*.srt 2>/dev/null | head -1)
+"$bin" --skip-download --write-subs --sub-langs "en.*,zh.*,zh-Hant.*" --sub-format "srt/vtt" --no-warnings -o "$out/%(id)s.%(ext)s" "$video" >/dev/null 2>&1 || true
+sub=$(ls "$out"/*.srt "$out"/*.vtt 2>/dev/null | head -1)
 if [ -z "$sub" ]; then
-  "$bin" --skip-download --write-auto-subs --sub-langs "en.*,zh.*,zh-Hant.*" --convert-subs srt --no-warnings -o "$out/%(id)s.%(ext)s" "$video" >/dev/null 2>&1 || true
-  sub=$(ls "$out"/*.srt 2>/dev/null | head -1)
+  "$bin" --skip-download --write-auto-subs --sub-langs "en.*,zh.*,zh-Hant.*" --sub-format "srt/vtt" --no-warnings -o "$out/%(id)s.%(ext)s" "$video" >/dev/null 2>&1 || true
+  sub=$(ls "$out"/*.srt "$out"/*.vtt 2>/dev/null | head -1)
 fi
 [ -n "$sub" ] || { echo "no subtitles for $video" >&2; exit 2; }
 printf 'title: %s\nchannel: %s\nduration: %s\ndate: %s\nurl: %s\nsubtitles: %s\n' "$title" "$channel" "$duration" "$date" "$video" "$sub"
