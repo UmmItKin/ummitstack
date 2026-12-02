@@ -242,6 +242,13 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 
 </details>
 
+<details>
+<summary><b>fix-git-conflict</b>: resolve a stopped merge, rebase or cherry-pick</summary>
+
+`/fix-git-conflict` handles a git operation that stopped on conflicts: merge, rebase, cherry-pick, revert, pull or stash pop. `scripts/conflict.sh status` says which commit "ours" and "theirs" are (a rebase swaps them), lists each conflicted path, and prints the continue and back-out commands. The agent reads why both sides changed, resolves each file, and `conflict.sh check` fails while anything is unmerged or a marker was added, even a staged one. It never resolves the whole tree one way, skips a commit or pushes without asking.
+
+</details>
+
 ## License
 
 [MIT](LICENSE)
