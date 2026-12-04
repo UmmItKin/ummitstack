@@ -54,6 +54,8 @@ feat!: rename skill to soc-me
 ```
 
 ## How to commit
+Follow the `checked-commit` skill: it stages, checks and commits, and uses this skill for the message. Without it:
 1. Stage only the files that belong to this change. Never stage secrets, `.env` files or unrelated changes.
-2. `git commit -m "<message>"`. Never add `-m` a second time for a body.
-3. Do not push unless the user asks.
+2. Run the `check-commit-info` skill on the staged files and the message, when installed. Do not commit while it reports a finding.
+3. `git commit -m "<message>"`. Never add `-m` a second time for a body.
+4. Do not push unless the user asks.

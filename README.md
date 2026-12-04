@@ -61,6 +61,13 @@ In Claude Code, the first commit of a session sets `"attribution": {"commit": ""
 </details>
 
 <details>
+<summary><b>checked-commit</b>: commit only after the check passes</summary>
+
+`/checked-commit [what or message]`, or just say "commit". It stages only the files of the change, writes a one-line message, runs `check-commit-info` on exactly what is staged and that message, runs the project's own commit gates, reads the staged diff, and commits in a separate call that the commit check hook accepts. It never pushes or amends. `conventional-commit` and `commit-regular` use the same steps.
+
+</details>
+
+<details>
 <summary><b>check-commit-info</b>: check a commit for personal information before it is made</summary>
 
 `/check-commit-info ["commit message"]` runs `scripts/check.sh` on the staged files and the message. It requires git's own `user.name` and `user.email` to be set and uses them as they are (never `--author`); if one is missing it asks you for it. It then looks for key and `.env` files, email addresses, home paths, common token formats and your own name or login, and prints only the kind and `file:line`, never the secret. Placeholders such as `/home/user` and `you@example.com` pass. `commit-regular` runs it before every commit.

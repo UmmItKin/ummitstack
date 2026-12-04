@@ -19,10 +19,8 @@ That line is the whole reply. Nothing before or after it: no explanation of the 
 
 For each finished, working change, before you reply:
 1. Run the project's quick checks if it has them (tests, lint, a smoke script). If they fail, fix the change or leave it uncommitted and say why. Never commit a broken state.
-2. Write the message with the `conventional-commit` skill: one line, as short as possible.
-3. Stage only the files you changed for that change. Leave the user's other uncommitted work alone.
-4. Run the `check-commit-info` skill on the staged files and the message. If it exits 1, do not commit and fix the finding. If it exits 2, ask the user the question it reports and wait for the answer before committing. Use git's own name and email as they are. If the name or email is not set, ask the user for it.
-5. Commit, then add one line to your reply: the short hash and the message, for example `committed a1b2c3d feat: add council skill`.
+2. Commit by following the `checked-commit` skill: it stages only the files of that change, checks them and the message with `check-commit-info`, and commits. Being on is the user's request to commit. Without that skill, write the message with `conventional-commit`, stage only your files, run `check-commit-info` and stop on a finding (exit 1) or ask first (exit 2).
+3. Add one line to your reply: the short hash and the message, for example `committed a1b2c3d feat: add council skill`.
 
 Also:
 - Commit after each finished, working change: a bug fixed, a feature added, a file renamed. Not after every edit, and not halfway through a change.
