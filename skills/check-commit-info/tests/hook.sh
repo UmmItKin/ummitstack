@@ -62,6 +62,17 @@ expect "a finding inside a heredoc message is found" deny "stop message" "git co
 expect "a message held in a variable is refused" deny "literally" 'msg=x; git commit -m "$msg"'
 expect "a message from command output is refused" deny "literally" 'git commit -m "$(cat notes.txt)"'
 
+quiet "writing a file that talks about committing is not a commit" "cat > a.md <<'END'${nl}Don't forget: run git commit -am.${nl}END"
+quiet "a comment with an apostrophe is ignored" "# don't git commit yet${nl}ls"
+expect "a shell fed by a heredoc is still checked" deny "separate call" "sh <<'END'${nl}git commit -am wip${nl}END"
+expect "a commit after a heredoc is still checked" deny "do not amend" "cat > a.md <<'END'${nl}it's text${nl}END${nl}git commit --amend -m x"
+quiet "a hash inside quotes is not a comment" "echo '# git commit -am x'"
+
+expect "so is a shell started through sudo or env" deny "separate call" "sudo env bash <<'END'${nl}git commit -am wip${nl}END"
+quiet "a file named like a script is still data" "cat > run.sh <<'END'${nl}git commit -am wip${nl}END"
+
+expect "a shift that looks like a heredoc hides nothing" deny "do not amend" "echo \$((1<<2))${nl}git commit --amend -m x"
+
 t=$s/hook-toggle.py
 printf '{"model":"m","hooks":{"PreToolUse":[{"matcher":"Read","hooks":[{"type":"command","command":"other"}]}]}}\n' > "$T/real.json"
 cp "$T/real.json" "$T/orig.json"; chmod 600 "$T/real.json"; ln -s "$T/real.json" "$T/link.json"

@@ -22,6 +22,50 @@ def decide(decision, reason):
     sys.exit(0)
 
 
+def without_data(command):
+    """Drops comments and heredoc bodies, which are text and not commands. A body fed to a shell is kept."""
+    out, quote, waiting, i, line = [], None, [], 0, 0
+    while i < len(command):
+        c = command[i]
+        if c == "\\" and quote != "'":
+            out.append(command[i:i + 2])
+            i += 2
+            continue
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and (i == 0 or command[i - 1] in " \t\n;&|("):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        elif command.startswith("<<<", i):
+            out.append("<<<")
+            i += 3
+            continue
+        elif command.startswith("<<", i):
+            m = re.compile(r"<<(-?)[ \t]*(['\"]?)([^\s'\";&|<>()]+)\2").match(command, i)
+            if m:
+                shell = re.search(r"(?:^|[\s;&|(/])(?:ba|z|da)?sh(?=\s|$)[^;&|]*$", command[line:i])
+                if not shell:
+                    waiting.append(m.group(3))
+                out.append(m.group())
+                i = m.end()
+                continue
+        elif c == "\n":
+            out.append(c)
+            i += 1
+            while waiting:
+                closing = re.compile(r"^\t*" + re.escape(waiting.pop(0)) + r"$", re.M).search(command, i)
+                if closing:
+                    i = closing.end() + 1
+            line = i
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def segments(command):
     lex = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars="();<>|&\n")
     lex.whitespace = " \t\r"
@@ -201,6 +245,7 @@ def main():
         return
     if "commit" not in command:
         return
+    command = without_data(command)
     try:
         commits = list(find_commits(command, cwd))
     except ValueError:
