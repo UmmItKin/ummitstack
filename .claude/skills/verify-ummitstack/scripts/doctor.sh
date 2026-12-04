@@ -14,6 +14,6 @@ echo "skills the installer finds: ${listed:-none}"
 [ "${listed:-0}" -eq "$n" ] || fail "the installer finds ${listed:-0} skills but the repo has $n; a frontmatter may be invalid"
 changed=$(git -C "$root" status --porcelain | wc -l)
 echo "uncommitted changes: $changed"
-find "$root/skills" -name __pycache__ | grep -q . && echo "NOTE __pycache__ folders exist under skills; git ignores them but a local install copies them"
+find "$root/skills" -name __pycache__ | grep -q . && echo "NOTE __pycache__ folders exist under skills; git ignores them and the installer leaves them out"
 [ "$bad" -eq 0 ] && echo ok
 exit "$bad"

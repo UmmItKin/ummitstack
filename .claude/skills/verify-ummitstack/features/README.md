@@ -31,3 +31,6 @@ This directory is the maintained source for verifying what a user gets from ummi
 - [docx-reverse-pandoc](docx-reverse-pandoc.md): reverse a DOCX, rebuild it, and pass four gates.
 - [verify-skill](verify-skill.md): static checks that catch an invalid skill before it is published.
 - [auto-find-best-skill](auto-find-best-skill.md): a settings toggle that never damages the user's file.
+- [commit-check](commit-check.md): commits are scanned, and the agent's commit hook stops and reviews.
+- [fix-git-conflict](fix-git-conflict.md): a stopped rebase names its sides and has a done check.
+- [manage-proton-mail](manage-proton-mail.md): preview-first mail organizing that reads metadata only.

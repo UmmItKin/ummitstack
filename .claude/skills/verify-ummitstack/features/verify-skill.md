@@ -21,11 +21,11 @@ Preconditions:
 
 - **Pass.** Run `python3 skills/verify-skill/scripts/static_check.py skills/verify-skill`. It prints `verify-skill: 0 errors, 0 warnings` and exits 0.
 - **Fail.** Copy a skill to `$W/bad`, change its `description` to contain `: `, and run the check on `$W/bad`. It prints an `ERROR` line about invalid YAML and exits 1.
-- **Leak scan.** Write a text file with one private-looking sentence, commit it in a scratch git repo, and run `python3 skills/verify-skill/scripts/leak_scan.py --source <file> --history`. It prints a `HIT` line and exits 1.
+- **Leak scan.** In a scratch git repo, `git add` a file with one made-up private sentence and run `python3 <repo>/skills/verify-skill/scripts/leak_scan.py --source <file> --staged` from inside the scratch repo, with the script's absolute path. It prints a `HIT` line and exits 1. No commit is needed.
 - **Proof.** Keep both transcripts and exit codes.
 
 ## Gotchas
 
-- `static_check.py` reports errors on two older skills at the time of writing (an arrow glyph in `review-pr/scripts/report.py` and detector patterns in `unslop-writing/scripts/scan.py`). Do not treat all skills passing as the bar; treat new errors as the failure.
-- `leak_scan.py` needs the private source files, which are never stored in the repo. Use a made-up file for verification.
+- Every skill in the repo passes `static_check.py` with 0 errors. Some print warnings. Treat a new error as the failure.
+- `leak_scan.py` needs the private source files, which are never stored in the repo. Use a made-up file for verification. `/verify-skill` does not run it.
 - A `WARN` is not a failure, but an unreferenced script means an agent will not know to use it.

@@ -6,7 +6,7 @@ A user installs a skill from the repo with `npx skills add` and gets a working c
 
 - `install-list` lists the skills the installer finds in the repo.
 - `install-copy` copies one skill into `~/.claude/skills/<name>`.
-- `install-lock` records the source in `~/.agents/.skill-lock.json`.
+- `install-lock` records the source in `~/.agents/.skill-lock.json`, or in `$XDG_STATE_HOME/skills/.skill-lock.json` when that variable is set.
 
 ## How to get to it (user POV)
 
@@ -22,12 +22,12 @@ Preconditions:
 - The `npx` cache is warm, or the network is reachable.
 
 - **List.** Run `sh .claude/skills/verify-ummitstack/scripts/doctor.sh`. It prints `skills in the repo: N` and `skills the installer finds: N` with the same N.
-- **Install and check.** Run `sh .claude/skills/verify-ummitstack/scripts/prove-install.sh <skill> "$EV"`. It prints five PASS lines: SKILL.md present in the throwaway HOME, identical to `skills/<skill>`, static check passes, the installed copy's own tests pass, and the real `~/.claude/skills` is unchanged.
+- **Install and check.** Run `sh .claude/skills/verify-ummitstack/scripts/prove-install.sh <skill> "$EV"`. It prints PASS lines for SKILL.md present in the throwaway HOME, identical to `skills/<skill>`, static check, the installed copy's own tests, and the real `~/.claude/skills` unchanged. A skill without `tests/run.sh` gets four PASS lines and one SKIP. A test that prints `skip:` still shows PASS, so read `$EV/tests.txt`.
 - **Proof.** `$EV/install.txt` contains `<skill> (copied)`, `$EV/diff.txt` is empty, and `$EV/summary.txt` has no FAIL line.
 
 ## Gotchas
 
 - A skill whose frontmatter is invalid YAML (a `: ` inside `description`) is skipped without an error. The doctor catches it as a count mismatch.
 - A local install records `sourceType: local` in the lock, so `npx skills update` will not follow GitHub for that skill until it is installed from GitHub again.
-- A local install copies `__pycache__` folders. The diff check ignores them, but delete your own before installing.
-- The throwaway HOME hides your real lock file and skills folder from the installer. That is what makes the check safe; do not pass the real `HOME`.
+- The installer leaves `__pycache__` folders out of the installed copy.
+- The throwaway HOME hides your real skills folder and lock file from the installer. `prove-install.sh` also points `XDG_STATE_HOME` into it, because the lock follows that variable. Do not pass the real `HOME`.

@@ -15,7 +15,7 @@ real_before=$(ls -R "$HOME/.claude/skills" 2>/dev/null | sha256sum | cut -c1-16)
 bad=0
 check() { if [ "$2" -eq 0 ]; then echo "PASS $1" | tee -a "$ev/summary.txt"; else echo "FAIL $1" | tee -a "$ev/summary.txt"; bad=1; fi; }
 : > "$ev/summary.txt"
-(cd "$H" && HOME="$H" npm_config_cache="${npm_config_cache:-$HOME/.npm}" npx -y skills add "$root" --skill "$skill" -g -a claude-code -y) > "$ev/install.txt" 2>&1
+(cd "$H" && XDG_STATE_HOME="$H/state" HOME="$H" npm_config_cache="${npm_config_cache:-$HOME/.npm}" npx -y skills add "$root" --skill "$skill" -g -a claude-code -y) > "$ev/install.txt" 2>&1
 inst=$H/.claude/skills/$skill
 [ -f "$inst/SKILL.md" ]; check "the installer put SKILL.md in a throwaway HOME" $?
 diff -rq "$root/skills/$skill" "$inst" -x __pycache__ > "$ev/diff.txt" 2>&1; check "the installed copy is identical to skills/$skill" $?

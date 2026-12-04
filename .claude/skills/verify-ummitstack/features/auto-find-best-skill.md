@@ -22,9 +22,9 @@ Preconditions:
 - **On.** Run `python3 skills/auto-find-best-skill/scripts/toggle.py on --settings $W/settings.json`. It prints `auto-find-best-skill: on`. The file still has `model` and `PreToolUse`, and has a `SessionStart` entry.
 - **Reminder.** Read the hook command from the file and run it. It prints a line that starts with `auto-find-best-skill is on.`
 - **Twice.** Run `on` again. The file has exactly one such entry.
-- **Off.** Run `off`. The file equals the original again, and `$W/settings.json.before-auto-find-best-skill` exists.
+- **Off.** Run `off`. The parsed JSON equals the original again, and `$W/settings.json.before-auto-find-best-skill` exists. The text can differ, because the toggle rewrites the file indented.
 - **Broken file.** Write `{ not json` to `$W/broken.json`, run `on --settings $W/broken.json`. It exits 1 and the file is unchanged.
-- **Proof.** Keep the transcripts and a `diff` of the file before `on` and after `off`, which is empty.
+- **Proof.** Keep the transcripts and a comparison of the parsed JSON before `on` and after `off`.
 
 ## Gotchas
 

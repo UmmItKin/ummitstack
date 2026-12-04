@@ -11,6 +11,8 @@ What in that file each check reaches:
 - `save()`: not checked for failures of the disk. It writes through a temporary file and replaces the original; the checks read the result.
 - `main()`: the `on`, `off` and `status` branches, and the default settings path (never used, every case passes `--settings`).
 
-Sync commit: e3bd02d
+Sync commit: 29d671f
 
 The sync commit is the last commit at which someone confirmed that this verification describes the covered file. Run `sh scripts/sync.sh`. If the covered file changed after that commit, read the change, re-run the checks, and move the sync commit forward only when the checks and `mutants.json` still describe the code.
+
+Not covered: `skills/check-commit-info/scripts/hook-toggle.py` and `skills/conventional-commit/scripts/no-coauthor.py` also write the same settings file.
