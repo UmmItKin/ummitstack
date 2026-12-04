@@ -107,7 +107,7 @@ def main():
     run, findings = load(out, "run.json", None), load(out, "findings.json", [])
     if run is None:
         sys.exit("error: run.json is missing; run init first")
-    if cmd == "phase" or (cmd == "finding" and len(a) >= 3 and a[2] == "add"):
+    if cmd in ("phase", "gates", "finding", "agents"):
         run["run_status"] = "in_progress" if run.get("run_status") == "complete" else run.get("run_status")
     if cmd == "phase" and len(a) >= 4:
         spec = dict(PHASES)
@@ -141,6 +141,7 @@ def main():
             if f["id"] == a[3]:
                 f["state"], f["reason"] = a[4], " ".join(a[5:])
         save(out, "findings.json", findings)
+        save(out, "run.json", run)
     elif cmd == "stop" and len(a) >= 3:
         run["run_status"], run["incomplete_reason"] = "incomplete", " ".join(a[2:])
         save(out, "run.json", run)

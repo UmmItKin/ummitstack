@@ -90,3 +90,31 @@ check("a stopped run is valid and says why", d, True)
 print(("PASS " if os.path.exists(f"{d}/REPORT.md") else "FAIL ") + "and a stopped run still gets a REPORT.md")
 edit(d, incomplete_reason=None)
 check("and a stopped run without a reason is an error", d, False)
+
+def completed(name):
+    d = f"{temp}/{name}"
+    run("init", d, "--input", "x.docx")
+    for p in PHASES:
+        for f in p["artifacts"]:
+            if f not in ("run.json", "REPORT.md", "gates.json"):
+                open(f"{d}/{f}", "w").write("x")
+    json.dump({g: {"result": "pass"} for g in ("fonts", "structure", "fidelity", "look")}, open(f"{d}/gates.json", "w"))
+    run("finding", d, "add", "verify-look", "high", "tables", "x")
+    run("finding", d, "resolve", "F1", "fixed")
+    for p in PHASES:
+        if p["id"] != "report":
+            run("phase", d, p["id"], "done")
+    run("gates", d)
+    run("report", d)
+    assert json.load(open(f"{d}/run.json"))["run_status"] == "complete", "setup did not complete"
+    return d
+
+
+for name, label, args in [
+    ("c1", "recording gates again", ("gates",)),
+    ("c2", "reopening a finding", ("finding", "resolve", "F1", "open")),
+    ("c3", "changing the agent count", ("agents", "99")),
+]:
+    d = completed(name)
+    run(args[0], d, *args[1:])
+    print(("PASS " if json.load(open(f"{d}/run.json"))["run_status"] == "in_progress" else "FAIL ") + label + " reopens a complete run (found by the TLA+ model)")
