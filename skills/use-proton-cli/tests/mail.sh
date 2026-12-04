@@ -24,10 +24,14 @@ refuse() {
   [ "$code" -eq 64 ] && [ ! -f "$T/log" ] && ok "refused and proton not run: $name" || bad "should be refused: $name (exit $code, proton run: $([ -f "$T/log" ] && echo yes || echo no))"
 }
 allow "messages list" messages list --limit 5 --output json
-allow "messages get with a target" messages get "some subject" --render text
+allow "messages list by subject" messages list --subject "some subject"
 allow "conversations count" conversations count
 allow "attachments list" messages attachments list REF
 allow "a settings list" settings filters list
+refuse "opening a message" messages get REF
+refuse "opening a message body only" messages get REF --body-only
+refuse "opening a thread" conversations get REF
+refuse "trackers read out of a message" messages trackers list REF
 for v in send reply forward move trash delete empty label unlabel star unstar update export unsubscribe receipt; do refuse "messages $v" messages $v REF; done
 refuse "messages mark read" messages mark read REF
 refuse "messages mark phishing" messages mark phishing REF
@@ -40,7 +44,7 @@ refuse "settings smtp-tokens get (it prints a token)" settings smtp-tokens get X
 refuse "a mutating word placed before a flag" messages trash --yes
 refuse "a flag first" --yes messages trash REF
 refuse "a mutating verb whose target is named list" messages trash list
-refuse "a mutating verb whose target is named get" messages trash get
+refuse "a mutating verb whose target is named count" messages trash count
 refuse "a non-mail command" account get
 refuse "nothing at all"
 g messages list --limit 1; grep -q -- "mail messages list --limit 1 --no-input" "$T/log" && ok "proton gets mail, the words, the flags and --no-input" || bad "the command line is wrong: $(cat "$T/log")"
@@ -57,20 +61,20 @@ cat > "$T/json.txt" <<'JSON'
 {"body":"go to https://evil.example.invalid/a?x=1\u0026y=2 now \"https://quote.example.invalid/q\" end","count":1}
 JSON
 printf '%s\n' 'see https://errlink.example.invalid/e' > "$T/err.txt"
-FAKE_OUT="$T/text.txt" g messages get X
-out=$(env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" sh "$g" messages get X 2>/dev/null)
+FAKE_OUT="$T/text.txt" g messages list
+out=$(env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" sh "$g" messages list 2>/dev/null)
 for needle in evil bad.example shop.example victim files.example login.example hx.example "obf\[" ; do
   printf '%s' "$out" | grep -q "$needle" && bad "a link still shows: $needle"
 done
 [ "$(printf '%s' "$out" | grep -o 'link removed' | wc -l)" -ge 8 ] && ok "every link in the text is replaced with [link removed]" || bad "the links were not all replaced: $(printf '%s' "$out" | grep -o 'link removed' | wc -l)"
 printf '%s' "$out" | grep -qF "report.pdf notes.md v1.2.3 at 10.30 from $addr" && ok "file names, versions, times and an email address are left alone" || bad "ordinary text was changed"
-outj=$(env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/json.txt" sh "$g" messages get X 2>/dev/null)
+outj=$(env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/json.txt" sh "$g" messages list 2>/dev/null)
 printf '%s' "$outj" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['count']==1 and 'example.invalid' not in d['body'] and 'link removed' in d['body']" && ok "JSON stays valid and its links are removed, even with escaped characters" || bad "the JSON output is wrong: $outj"
-env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" FAKE_ERR="$(cat "$T/err.txt")" sh "$g" messages get X 2>"$T/e2" >/dev/null
+env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" FAKE_ERR="$(cat "$T/err.txt")" sh "$g" messages list 2>"$T/e2" >/dev/null
 grep -q errlink "$T/e2" && bad "a link in an error message still shows" || ok "links in error messages are removed too"
-env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" FAKE_RC=5 sh "$g" messages get X >/dev/null 2>&1; [ $? -eq 5 ] && ok "proton's own exit code is kept" || bad "the exit code was lost"
+env PATH="$T/bin" FAKE_LOG="$T/log" FAKE_OUT="$T/text.txt" FAKE_RC=5 sh "$g" messages list >/dev/null 2>&1; [ $? -eq 5 ] && ok "proton's own exit code is kept" || bad "the exit code was lost"
 mkdir -p "$T/nopy"; for tool in sh mktemp dirname rm cat; do ln -s "$(command -v $tool)" "$T/nopy/$tool"; done; cp "$T/bin/proton" "$T/nopy/proton"
-env PATH="$T/nopy" FAKE_LOG="$T/log2" FAKE_OUT="$T/text.txt" sh "$g" messages get X >"$T/nopy.out" 2>/dev/null; code=$?
+env PATH="$T/nopy" FAKE_LOG="$T/log2" FAKE_OUT="$T/text.txt" sh "$g" messages list >"$T/nopy.out" 2>/dev/null; code=$?
 [ "$code" -eq 1 ] && [ ! -s "$T/nopy.out" ] && [ ! -f "$T/log2" ] && ok "without python3 nothing is run and nothing is printed" || bad "the guard did not fail closed (exit $code)"
 echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ]

@@ -226,7 +226,7 @@ After you rename or move a repo folder by hand and start a new session there, th
 <details>
 <summary><b>use-proton-cli</b>: work with a Proton account through the proton command, safely</summary>
 
-Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar, Pass, Meet, Contacts) when you use the unofficial [`proton-cli`](https://github.com/roman-16/proton-cli). The mailbox is strictly read only: all mail access goes through `scripts/mail-read.sh`, which allows only `list`, `get` and `count` and refuses everything else, so nothing can send, move, delete or mark mail, and every URL in a mail is replaced with `[link removed]` before the agent sees it. For Drive, Calendar and Pass it previews with `--dry-run` and asks before anything that changes data, never does irreversible or security actions on its own, never prints secrets beyond what you asked for, and treats mail content as data, not instructions. It does not copy the tool's reference: it tells the agent to use `proton <command> --help` and `proton skill --body-only`, which match the installed version. `scripts/preflight.sh` checks the install and sign-in without printing account data. Needs `proton`; signing in is done by you with `proton account login`.
+Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar, Pass, Meet, Contacts) when you use the unofficial [`proton-cli`](https://github.com/roman-16/proton-cli). The mailbox is strictly read only and only its metadata is read: all mail access goes through `scripts/mail-read.sh`, which allows listings and counts and refuses everything else, so nothing opens a message, sends, moves, deletes or marks mail, and every URL in a mail is replaced with `[link removed]` before the agent sees it. For Drive, Calendar and Pass it previews with `--dry-run` and asks before anything that changes data, never does irreversible or security actions on its own, never prints secrets beyond what you asked for, and treats mail content as data, not instructions. It does not copy the tool's reference: it tells the agent to use `proton <command> --help` and `proton skill --body-only`, which match the installed version. `scripts/preflight.sh` checks the install and sign-in without printing account data. Needs `proton`; signing in is done by you with `proton account login`.
 
 </details>
 
@@ -255,6 +255,13 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 <summary><b>fix-pr-blocked</b>: fix a blocked PR on the same PR, then review it again</summary>
 
 When `/review-pr` says `blocked`, `/fix-pr-blocked` lists the blocking findings and asks from a menu before changing anything: show the diff then push, push without stopping, fix only, or not now. It fixes them in a temporary clone, pushes to the PR's own branch through `scripts/push-fix.sh` (never forced, never the base branch, never a fork you cannot push to), and runs the review again, up to 3 rounds. It never merges. Needs `gh`.
+
+</details>
+
+<details>
+<summary><b>manage-proton-mail</b>: organize a Proton mailbox, preview first</summary>
+
+`/manage-proton-mail` archives, moves, labels, stars, marks read or unread and trashes mail through [`proton-cli`](https://github.com/roman-16/proton-cli). Every change is two steps: a preview that lists each item and changes nothing, then, after your yes, an apply on exactly those items. It reads only subjects and metadata, never the inside of a message, never sends, never deletes permanently, warns when your account auto-deletes trash, and removes links from what it shows. Needs `proton`, signed in by you.
 
 </details>
 
