@@ -110,6 +110,21 @@ git -C "$R" remote add origin https://example.invalid/repo.git
 stage "$R" clean.txt hello
 expect "free mailbox ask" 2 "ask identity free-mailbox-email-in-public-history" "$R" ""
 
+if command -v gitleaks >/dev/null 2>&1; then
+  new_repo 16
+  K=$(printf 'sk_%s_%s' live "$(printf not-a-real-key | sha256sum | cut -c1-24)")
+  stage "$R" conf.txt "STRIPE = \"$K\""
+  expect "a secret only gitleaks knows is stopped with file and line" 1 "^stop gitleaks stripe-access-token conf.txt:1$" "$R" ""
+  run_check "$R" "" | grep -qF "$K" && bad "gitleaks printed the secret" || ok "and the secret is not printed"
+else
+  echo "skip: gitleaks is not installed"
+fi
+mkdir "$T/shim"; printf '#!/bin/sh\nexit 2\n' > "$T/shim/gitleaks"; chmod +x "$T/shim/gitleaks"
+new_repo 17
+stage "$R" clean.txt hello
+out=$(cd "$R" && PATH="$T/shim:$PATH" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null HOME="$T/home" sh "$check" ""); code=$?
+[ "$code" -eq 1 ] && [ "$out" = "stop gitleaks failed-to-run" ] && ok "a gitleaks that fails to run stops the commit" || bad "a broken gitleaks passed (exit $code): $out"
+
 hooked=$(sh "$here/hook.sh" 2>&1) || bad "hook.sh reported a failure or crashed"
 printf '%s\n' "$hooked" | grep -E '^(PASS|FAIL)'
 pass=$((pass + $(printf '%s\n' "$hooked" | grep -c '^PASS')))

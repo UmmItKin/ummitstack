@@ -22,8 +22,12 @@ The argument is optional: the planned commit message, which is checked too. The 
 3. Read the output:
    - `stop identity ...`: the name or email is not set. Ask the user for the value and do not commit until it is set. When they give it, set it for this repository only (`git config user.name "<value>"`, `git config user.email "<value>"`). Use `--global` only if the user asks.
    - `stop secret-file`, `stop token`, `stop email`, `stop home-path`, `stop own-name`, `stop own-login`, `stop own-home`: do not commit. Replace the text with a placeholder (`/home/user`, `you@example.com`, `<token>`) or unstage the file, then run the check again. If the match is public information the project means to publish, such as the author's contact in a `LICENSE` or `README`, name the file and ask the user once before committing.
+   - `stop gitleaks <rule> <file:line>`: gitleaks found a secret. Treat it like a token. `failed-to-run` means gitleaks itself broke; do not commit until it runs.
    - `stop message`: reword the commit message and run the check again.
    - `ask identity free-mailbox-email-in-public-history`: the email is on a common free mailbox and the repository has a remote. Ask the user once per session whether they want it in public history, and wait.
+
+When `gitleaks` is installed, the script also runs it on the staged changes, with the secret redacted; a repository's own `.gitleaks.toml` and `gitleaks:allow` comments apply. Without it the script's own patterns still run; the user can install it (Arch `sudo pacman -S gitleaks`).
+
 4. The script cannot find phone numbers, private hostnames, or the names of a school, an employer or a private project. Read `git diff --cached` once for those before the first commit of a session.
 5. Reply with one line, `check-commit-info: ok`, or the findings as kind and `file:line`.
 

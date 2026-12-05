@@ -40,6 +40,16 @@ own own-name "$name"
 own own-login "$(id -un)"
 own own-home "$HOME"
 
+if command -v gitleaks >/dev/null 2>&1; then
+  found=$(gitleaks git --staged --no-banner --redact --log-level error --report-format json --report-path - "$(git rev-parse --show-toplevel)" 2>/dev/null)
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    lines=$(printf '%s' "$found" | python3 -c 'import json,sys
+for f in json.load(sys.stdin): print("%s %s:%d" % (f["RuleID"], f["File"], f["StartLine"]))' 2>/dev/null)
+    if [ -n "$lines" ]; then report gitleaks "$lines"; else echo "stop gitleaks failed-to-run"; stop=1; fi
+  fi
+fi
+
 if [ -n "${1:-}" ]; then
   if printf '%s\n' "$1" | grep -qE "$EMAIL|$HOME_PATH|$TOKEN"; then echo "stop message personal-info"; stop=1; fi
   for v in "$name" "$(id -un)" "$HOME"; do
