@@ -19,6 +19,7 @@ A user turns a DOCX into editable Markdown plus a reference document, rebuilds i
 Preconditions:
 
 - `pandoc` is installed. LibreOffice, `pdftoppm` and ImageMagick are needed only for the look gate.
+- `Arial` is installed for the default fixture; without it, `inventory.py --missing-fonts` exits 1 and `reverse.sh` exits 3 unless `--allow-missing-fonts` is passed.
 - Work in a scratch folder: `W=$(mktemp -d)`.
 
 - **Make a fixture.** Run `python3 skills/docx-reverse-pandoc/tests/make_fixture.py $W/f.docx`.

@@ -20,8 +20,8 @@ Preconditions:
 - Work in a scratch folder for anything you create.
 
 - **Pass.** Run `python3 skills/verify-skill/scripts/static_check.py skills/verify-skill`. It prints `verify-skill: 0 errors, 0 warnings` and exits 0.
-- **Fail.** Copy a skill to `$W/bad`, change its `description` to contain `: `, and run the check on `$W/bad`. It prints an `ERROR` line about invalid YAML and exits 1.
-- **Leak scan.** In a scratch git repo, `git add` a file with one made-up private sentence and run `python3 <repo>/skills/verify-skill/scripts/leak_scan.py --source <file> --staged` from inside the scratch repo, with the script's absolute path. It prints a `HIT` line and exits 1. No commit is needed.
+- **Fail.** Copy a skill to `$W/bad`, set `name: bad` (to isolate the YAML error from a folder-name mismatch), change its `description` to contain `: `, and run the check on `$W/bad`. It prints an `ERROR` line about invalid YAML and exits 1.
+- **Leak scan.** In a scratch git repo, `git add` a file with one made-up private sentence of at least 14 characters (shorter lines are ignored by `leak_scan.py`) and run `python3 <repo>/skills/verify-skill/scripts/leak_scan.py --source <file> --staged` from inside the scratch repo, with the script's absolute path. It prints a `HIT` line and exits 1. No commit is needed.
 - **Proof.** Keep both transcripts and exit codes.
 
 ## Gotchas

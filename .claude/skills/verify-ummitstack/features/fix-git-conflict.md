@@ -17,10 +17,10 @@ Preconditions:
 
 - Make a repository with one file changed on two branches, then rebase so it stops.
 
-- **Status.** `sh skills/fix-git-conflict/scripts/conflict.sh status` prints `operation: rebase`, ours as the base branch and theirs as your commit.
-- **Check.** `check` exits 1 while unmerged, and 0 after the file is resolved and added.
+- **Status.** From inside the temporary repository, run `sh <repo>/skills/fix-git-conflict/scripts/conflict.sh status` (use the absolute path to `conflict.sh`). It prints `operation: rebase`, ours as the base branch and theirs as your commit.
+- **Check.** `check` exits 1 while unmerged, still exits 1 after `git add` if conflict markers remain in the file, and exits 0 after the markers are removed and the resolved file is added.
 - **Proof.** Keep both outputs and exit codes.
 
 ## Gotchas
 
-- Set `GIT_CONFIG_GLOBAL=/dev/null` so the user's git settings do not apply.
+- Set `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` along with `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL` so the user's git settings do not apply and commits in the temporary repository still succeed.

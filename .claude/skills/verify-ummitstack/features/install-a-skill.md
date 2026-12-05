@@ -30,4 +30,4 @@ Preconditions:
 - A skill whose frontmatter is invalid YAML (a `: ` inside `description`) is skipped without an error. The doctor catches it as a count mismatch.
 - A local install records `sourceType: local` in the lock, so `npx skills update` will not follow GitHub for that skill until it is installed from GitHub again.
 - The installer leaves `__pycache__` folders out of the installed copy.
-- The throwaway HOME hides your real skills folder and lock file from the installer. `prove-install.sh` also points `XDG_STATE_HOME` into it, because the lock follows that variable. Do not pass the real `HOME`.
+- The throwaway HOME hides your real skills folder and lock file from the installer. `prove-install.sh` creates its own temporary `HOME` and points `XDG_STATE_HOME` into it, because the lock follows that variable; never run `npx skills add` directly against the real `HOME`.

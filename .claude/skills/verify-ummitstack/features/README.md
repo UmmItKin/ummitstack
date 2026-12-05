@@ -34,3 +34,5 @@ This directory is the maintained source for verifying what a user gets from ummi
 - [commit-check](commit-check.md): commits are scanned, and the agent's commit hook stops and reviews.
 - [fix-git-conflict](fix-git-conflict.md): a stopped rebase names its sides and has a done check.
 - [manage-proton-mail](manage-proton-mail.md): preview-first mail organizing that reads metadata only.
+- [gws-cli](gws-cli.md): read-only Google Drive CLI commands checked with `--dry-run`.
+- [move-mouse](move-mouse.md): single-glide Hyprland cursor movement checked with a fake `hyprctl`.
