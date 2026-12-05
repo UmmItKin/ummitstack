@@ -272,6 +272,13 @@ When `/review-pr` says `blocked`, `/fix-pr-blocked` lists the blocking findings 
 
 </details>
 
+<details>
+<summary><b>gws-cli</b>: list, search and download Google Drive files with gws</summary>
+
+`/gws-cli` covers [`gws`](https://github.com/googleworkspace/cli): install and sign-in (you run those), listing and searching Drive, downloading files and exporting Docs and Sheets. Read only unless you ask for a change, and it never runs `gws auth export`. Needs `gws` and `jq`.
+
+</details>
+
 ## License
 
 [MIT](LICENSE)
