@@ -279,6 +279,13 @@ When `/review-pr` says `blocked`, `/fix-pr-blocked` lists the blocking findings 
 
 </details>
 
+<details>
+<summary><b>move-mouse</b>: glide the cursor once on Hyprland</summary>
+
+`/move-mouse` glides the cursor to a point you name, once, with no click. It stops if you touch the mouse and refuses points off screen. Hyprland only.
+
+</details>
+
 ## License
 
 [MIT](LICENSE)
