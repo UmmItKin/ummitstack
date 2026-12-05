@@ -1,7 +1,7 @@
 ------------------------------ MODULE pipeline ------------------------------
 (* To check: java -cp tla2tools.jar tlc2.TLC -config pipeline.cfg pipeline.tla
    Covers: skills/docx-reverse-pandoc/scripts/run.py and phases.json (run.py is the same file in pdf-reverse-pandoc).
-   Sync commit: 29d671f
+   Sync commit: 1dedfa4
    One action per run.py command, with only the guards that command has. Line numbers are in run.py. *)
 EXTENDS Naturals, Sequences
 
@@ -40,10 +40,11 @@ Reopen == /\ open < 2 /\ open' = open + 1 /\ Reopened /\ UNCHANGED <<state, roun
 (* stop, lines 145-149. *)
 Stop == /\ status' = "incomplete" /\ UNCHANGED <<state, rounds, agents, gates, open>>
 
-(* report, lines 159-174 with validate, lines 38-87. *)
-Complete == /\ \A p \in 1..N : state[p] \in {"done", "skipped"}
+(* report, lines 159-174 with validate, lines 38-87: checks phases before report, marks report done, completes. *)
+Complete == /\ \A p \in 1..(N-1) : state[p] \in {"done", "skipped"}
             /\ rounds <= MaxRounds /\ agents <= Budget /\ gates = AllGates /\ open = 0
-            /\ status' = "complete" /\ UNCHANGED <<state, rounds, agents, gates, open>>
+            /\ state' = [state EXCEPT ![N] = "done"] /\ status' = "complete"
+            /\ UNCHANGED <<rounds, agents, gates, open>>
 
 Next == \/ \E p \in 1..N, s \in PhaseState : Phase(p, s)
         \/ \E n \in 0..(Budget + 1) : Agents(n)
