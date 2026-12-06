@@ -1,44 +1,93 @@
 [
  {
   "name": "drops-your-other-hooks-on-on",
+  "target": "toggle",
   "old": "    rest = [g for g in groups(data) if not ours(g)]\n    if a[0] == \"on\":",
   "new": "    rest = [] if a[0] == \"on\" else [g for g in groups(data) if not ours(g)]\n    if a[0] == \"on\":",
   "expect": "on-changes-more-than-its-entry:plain"
  },
  {
   "name": "replaces-the-whole-hooks-object",
+  "target": "toggle",
   "old": "data.setdefault(\"hooks\", {})[\"SessionStart\"] = rest",
   "new": "data[\"hooks\"] = {\"SessionStart\": rest}",
   "expect": "on-changes-more-than-its-entry:plain"
  },
  {
   "name": "off-drops-your-other-session-start-hooks",
+  "target": "toggle",
   "old": "            hooks[\"SessionStart\"] = rest",
   "new": "            hooks.pop(\"SessionStart\", None)",
   "expect": "off-removes-more-than-its-entry:plain"
  },
  {
   "name": "on-adds-a-second-entry",
+  "target": "toggle",
   "old": "    rest = [g for g in groups(data) if not ours(g)]",
   "new": "    rest = list(groups(data))",
   "expect": "on-twice-differs:plain"
  },
  {
   "name": "overwrites-an-invalid-file",
+  "target": "toggle",
   "old": "        sys.exit(f\"error: {path} is not valid JSON ({e}); not changed\")",
   "new": "        return {}",
   "expect": "changed-an-unreadable-file:invalid-json"
  },
  {
   "name": "status-always-says-off",
+  "target": "toggle",
   "old": "        print(f\"{MARK}: {'on' if on else 'off'}\")",
   "new": "        print(f\"{MARK}: off\")",
   "expect": "status-wrong:plain"
  },
  {
   "name": "off-wipes-your-other-settings",
+  "target": "toggle",
   "old": "        if not hooks:\n            data.pop(\"hooks\", None)",
   "new": "        if not hooks:\n            data.clear()",
   "expect": "off-removes-more-than-its-entry:plain"
+ },
+ {
+  "name": "hook-toggle-drops-other-pretooluse-hooks",
+  "target": "hook-toggle",
+  "old": "    rest = [g for g in groups if not ours(g)]",
+  "new": "    rest = []",
+  "expect": "hook-toggle:on-changes-more-than-its-entry:plain"
+ },
+ {
+  "name": "hook-toggle-breaks-symlink",
+  "target": "hook-toggle",
+  "old": "    path = os.path.realpath(path)",
+  "new": "    path = os.path.abspath(path)",
+  "expect": "hook-toggle:broke-symlink:symlink"
+ },
+ {
+  "name": "hook-toggle-loses-file-mode",
+  "target": "hook-toggle",
+  "old": "    if mode is not None:\n        os.chmod(tmp, mode)",
+  "new": "    if False:\n        os.chmod(tmp, mode)",
+  "expect": "hook-toggle:lost-file-mode:mode-0600"
+ },
+ {
+  "name": "no-coauthor-wipes-other-settings",
+  "target": "no-coauthor",
+  "old": "data[\"attribution\"] = {**(attr if isinstance(attr, dict) else {}), **want}",
+  "new": "data = {\"attribution\": dict(want)}",
+  "expect": "no-coauthor:changes-other-settings:plain"
+ },
+ {
+  "name": "no-coauthor-breaks-symlink",
+  "target": "no-coauthor",
+  "old": "path = os.path.realpath(path)",
+  "new": "path = os.path.abspath(path)",
+  "expect": "no-coauthor:broke-symlink:symlink"
+ },
+ {
+  "name": "no-coauthor-loses-file-mode",
+  "target": "no-coauthor",
+  "old": "if mode is not None:\n    os.chmod(tmp, mode)",
+  "new": "if False:\n    os.chmod(tmp, mode)",
+  "expect": "no-coauthor:lost-file-mode:mode-0600"
  }
 ]
