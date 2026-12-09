@@ -259,6 +259,13 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 </details>
 
 <details>
+<summary><b>clean-old-branch</b>: delete local branches already merged</summary>
+
+`/clean-old-branch` lists local branches merged into the main branch (`scripts/branches.sh list`), asks which to delete, then removes them with `git branch -d`, which refuses a branch that is not merged. It never touches the base branch, the current branch or a worktree branch, never deletes a remote branch, and asks before `-D` on a branch whose upstream is gone.
+
+</details>
+
+<details>
 <summary><b>fix-pr-blocked</b>: fix a blocked PR on the same PR, then review it again</summary>
 
 When `/review-pr` says `blocked`, `/fix-pr-blocked` lists the blocking findings and asks from a menu before changing anything: show the diff then push, push without stopping, fix only, or not now. It fixes them in a temporary clone, pushes to the PR's own branch through `scripts/push-fix.sh` (never forced, never the base branch, never a fork you cannot push to), and runs the review again, up to 3 rounds. It never merges. Needs `gh`.

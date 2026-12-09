@@ -88,6 +88,7 @@ If a match is public information the project means to publish, name the file and
 | The Android skill checks adb and the phone first and asks for the cable when it is missing, never prints a device serial, and writes screenshots outside any repo | `open-android-screen/tests/run.sh` (fake `adb` and `scrcpy`, isolated PATH) |
 | The exam monitor records every save as it happens, grades only the last version saved before the end, ignores late edits, never prints the key or answers, and refuses to build a paper inside a git repository | `exam-mode/tests/run.sh` (real `inotifywait` and `pandoc`, fake `notify-send`) |
 | The review report pairs before and after images at one scale, never calls a missing image Added or Deleted, escapes PR text, and runs only its own script | `review-pr/tests/run.sh` (renders `references/example.json` too) |
+| Old branch cleanup deletes only local branches merged into the base, never the base, current or worktree branch, and never loses unmerged work | `clean-old-branch/scripts/branches.sh` (`git branch -d` only); `tests/run.sh` (real git in a temporary repository) |
 | Tools are listed with an install command, never installed by the skill | `pdf-reverse-pandoc/scripts/setup.sh` prints, never runs `sudo` |
 
 Run everything with `sh scripts/check.sh`. When corrected again, fix the mistake and add the rule here; if a rule is already listed and nothing enforces it, enforce it at a higher level in the same change.
