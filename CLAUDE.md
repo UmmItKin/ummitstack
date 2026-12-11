@@ -95,6 +95,7 @@ If a match is public information the project means to publish, name the file and
 | The review report pairs before and after images at one scale, never calls a missing image Added or Deleted, escapes PR text, and runs only its own script | `review-pr/tests/run.sh` (renders `references/example.json` too) |
 | Old branch cleanup deletes only local branches merged into the base, never the base, current or worktree branch, and never loses unmerged work | `clean-old-branch/scripts/branches.sh` (`git branch -d` only); `tests/run.sh` (real git in a temporary repository) |
 | The LSP setup installs only its listed plugins, never runs sudo, and is safe to rerun on a fresh Claude Code | `lsp-setup.sh`; `lsp/tests/run.sh` (fake `claude` and binaries in a temporary folder); a real run in a throwaway HOME |
+| The help skill only prints its message, and the message names only scripts, files and settings that exist | `docx-reverse-pandoc-help/tests/run.sh` (checks the message against `docx-reverse-pandoc`, no scripts folder, no banned glyphs) |
 | Tools are listed with an install command, never installed by the skill | `pdf-reverse-pandoc/scripts/setup.sh` prints, never runs `sudo` |
 
 Run everything with `sh scripts/check.sh`. When corrected again, fix the mistake and add the rule here; if a rule is already listed and nothing enforces it, enforce it at a higher level in the same change.

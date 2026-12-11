@@ -266,6 +266,13 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 </details>
 
 <details>
+<summary><b>docx-reverse-pandoc-help</b>: how to use docx-reverse-pandoc</summary>
+
+`/docx-reverse-pandoc-help` prints a short message on how to use `docx-reverse-pandoc`: the command, what it writes and where, the font menu, how "identical" is decided and what is not kept. It runs nothing and reads nothing.
+
+</details>
+
+<details>
 <summary><b>lsp-setup.sh</b>: language servers for Claude Code</summary>
 
 `./lsp-setup.sh --all-language-for-ummit` registers the `lsp/` marketplace and installs the Claude Code plugins for the languages this repo uses: Bash, QML and Markdown from `lsp/`, plus Python, Go, C/C++ and TypeScript/JavaScript from the official marketplace. It never runs sudo. Missing language-server binaries are printed as one `sudo pacman -S --needed` line, and the script exits 1 until they are installed. TypeScript must be 6.x: `typescript-language-server` needs its `tsserver.js`, which 7.x does not ship. Run `/reload-plugins` after it finishes.
