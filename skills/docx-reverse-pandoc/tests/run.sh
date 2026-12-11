@@ -40,6 +40,40 @@ python3 -c "import zipfile,sys,re;d=zipfile.ZipFile(sys.argv[1]).read('word/docu
 
 expect "the --missing-fonts flag works after the file name too (found by a cold-start test)" 0 python3 "$s/inventory.py" "$T/f.docx" --missing-fonts
 
+echo "== the identity gate: exact numbers, and a mutation must change them =="
+python3 "$here/make_fixture.py" "$T/pic.docx" --picture
+expect "reverse a document with a picture" 0 sh "$s/reverse.sh" "$T/pic.docx" "$T/pic-out"
+expect "build the picture document" 0 sh "$T/pic-out/build.sh"
+expect "identity: a document compared with itself is IDENTICAL" 0 python3 "$s/identity.py" "$T/f.docx" "$T/f.docx"
+expect "identity: the rebuilt fixture is IDENTICAL (a space before a line break, a bookmark, a SEQ field, cell and run formats)" 0 python3 "$s/identity.py" "$T/f.docx" "$T/out/rebuilt.docx"
+expect "identity: the rebuilt picture keeps its distances and alt text" 0 python3 "$s/identity.py" "$T/pic.docx" "$T/pic-out/rebuilt.docx"
+python3 "$s/verify.py" "$T/f.docx" "$T/out" --no-render >/dev/null 2>&1
+python3 -c "import json,sys;g=json.load(open(sys.argv[1]));sys.exit(g['identity']['result']!='pass')" "$T/out/gates.json" && ok "verify.py records the identity gate" || bad "verify.py did not record a passing identity gate"
+mutate() {  # mutate FILE OLD NEW OUT: replace OLD by NEW in document.xml of FILE, failing when OLD is not there
+  python3 - "$@" <<'PY'
+import sys, zipfile
+src, old, new, out = sys.argv[1:5]
+zin = zipfile.ZipFile(src)
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+    for item in zin.infolist():
+        data = zin.read(item.filename)
+        if item.filename == "word/document.xml":
+            text = data.decode("utf-8")
+            if old not in text:
+                sys.exit("not found: " + old)
+            data = text.replace(old, new, 1).encode("utf-8")
+        zout.writestr(item, data)
+PY
+}
+mutate "$T/f.docx" "green end " "green end" "$T/m-space.docx" && expect "identity fails when a space before a line break is lost" nonzero python3 "$s/identity.py" "$T/m-space.docx" "$T/out/rebuilt.docx"
+mutate "$T/f.docx" '<w:color w:val="00AA00"/>' '<w:color w:val="00AB00"/>' "$T/m-color.docx" && expect "identity fails on a one-step colour change" nonzero python3 "$s/identity.py" "$T/m-color.docx" "$T/out/rebuilt.docx"
+mutate "$T/out/rebuilt.docx" 'SEQ Table' 'SEQ Figure' "$T/m-field.docx" && expect "identity fails when a field instruction changes" nonzero python3 "$s/identity.py" "$T/f.docx" "$T/m-field.docx"
+mutate "$T/out/rebuilt.docx" 'w:name="mark_one"' 'w:name="mark_two"' "$T/m-mark.docx" && expect "identity fails when a bookmark is renamed" nonzero python3 "$s/identity.py" "$T/f.docx" "$T/m-mark.docx"
+mutate "$T/out/rebuilt.docx" '<w:tcW w:w="3000"' '<w:tcW w:w="3001"' "$T/m-cell.docx" && expect "identity fails when a cell is one twip wider" nonzero python3 "$s/identity.py" "$T/f.docx" "$T/m-cell.docx"
+mutate "$T/pic-out/rebuilt.docx" 'distL="0"' 'distL="114300"' "$T/m-dist.docx" && expect "identity fails when a picture's distance changes (the real shift found on a cover page)" nonzero python3 "$s/identity.py" "$T/pic.docx" "$T/m-dist.docx"
+mutate "$T/pic-out/rebuilt.docx" 'a small test picture' 'x' "$T/m-alt.docx" && expect "identity fails when the alt text is lost" nonzero python3 "$s/identity.py" "$T/pic.docx" "$T/m-alt.docx"
+mutate "$T/f.docx" '<w:pgMar w:top="1000"' '<w:pgMar w:top="1001"' "$T/m-margin.docx" && expect "identity fails when a page margin moves" nonzero python3 "$s/identity.py" "$T/m-margin.docx" "$T/out/rebuilt.docx"
+
 echo "== mistake: skipping the post-processing (page break, background, rows, shading were lost) =="
 ( cd "$T/out" && pandoc doc.md -f markdown -o noprocess.docx --reference-doc=reference.docx --lua-filter=build.lua )
 expect "the structure compare fails without postprocess.py" nonzero python3 "$s/inventory.py" "$T/f.docx" "$T/out/noprocess.docx"

@@ -11,7 +11,7 @@ The scripts do the mechanical work. A subagent only looks, never edits.
 | 2 | coverage | `python3 <skill-dir>/scripts/coverage.py <file> <out>` | `coverage.json` | a unit is `unhandled` and not accepted |
 | 3 | reverse | `sh <skill-dir>/scripts/reverse.sh <file> <out>` | `doc.md`, `reference.docx`, `build.sh` and the table files | `reverse.sh` exits non-zero |
 | 4 | rebuild | `sh <out>/build.sh` | `rebuilt.docx` | Pandoc or `postprocess.py` fails |
-| 5 | verify-structure | `python3 <skill-dir>/scripts/verify.py <file> <out> --no-render` | `gates.json` | structure or fidelity fails after the fix rounds |
+| 5 | verify-structure | `python3 <skill-dir>/scripts/verify.py <file> <out> --no-render` | `gates.json` | structure, fidelity or identity fails after the fix rounds |
 | 6 | verify-look | `python3 <skill-dir>/scripts/verify.py <file> <out>` | `gates.json`, a `verify-N` folder with `compare.png` | the page counts differ |
 | 7 | fix | edit `doc.md` or the scripts, then repeat phases 4 to 6 | `findings.json` | after 3 rounds, report what is left |
 | 8 | report | `run.py gates <out>`, then `run.py report <out>` | `REPORT.md` | `report` lists what stops it from closing |
@@ -38,6 +38,7 @@ In this order: `verify.py` writes `gates.json`; `run.py gates <out>` reads it in
 - **fidelity.** `fidelity.py` compares the effective formatting of every paragraph with text: alignment, spacing,
   indent, font, size, colour, bold, italic, capitals, character spacing and highlight. This is the gate that finds
   layout, font and spacing differences that the structure compare cannot see.
+- **identity.** `identity.py` counts every difference by category (text, character format, paragraph format, tables, sections, images, fields, bookmarks, hyperlinks, properties, parts) and passes only when all are 0. It reads effective values, so a rebuild that moved direct formatting into styles still matches, and it never folds whitespace. This is the gate that finds what the other three cannot see, such as a lost trailing space, a picture placed 0.125 inch off, or a caption number that is no longer a field.
 - **look.** The pages are rendered with LibreOffice and scored against the original. The page counts must agree. The
   scores are informational: with missing fonts they say how close the layout is, not how Word will draw it.
 
@@ -74,6 +75,10 @@ complete only when no high or medium finding is open.
 | a table (width, row, cell, border, style) | `extract_parts.py` `table_props` and `postprocess.py` `apply_props` |
 | something Pandoc drops when it reads | a marker in `extract_parts.py` `reading_copy` and a rule in `reverse.lua` |
 | something Pandoc writes differently | `postprocess.py` or `add_pandoc_styles.py` |
+| a space, line break or page break that lost its formatting | `extract_parts.py` `edge_spaces` and `break_props`, the markers in `reverse.lua`, `build.lua` `exact_break` |
+| a picture placed or described differently | `postprocess.py` `restore_drawings` (the original element comes back when the image bytes and size are unchanged) |
+| a bookmark or a `SEQ` caption field | `extract_parts.py` `raw_inlines`, `postprocess.py` `restore_raw_inlines` |
+| an empty paragraph, a cell width, a part Pandoc does not write | `extract_parts.py` `cell_paragraphs` and `CELL_TAGS`, `postprocess.py` `restore_rels` and `kept_part` |
 | a font that is missing | the user installs it; nothing in the file changes |
 
 Add the check that would have caught it to `tests/run.sh` in the same change.

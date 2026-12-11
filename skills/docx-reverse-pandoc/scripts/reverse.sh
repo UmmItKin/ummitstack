@@ -30,9 +30,9 @@ python3 "$here/extract_parts.py" "$in" "$out" >/dev/null
 python3 "$here/add_pandoc_styles.py" "$out/reference.docx" "$out/extra-styles.xml" >/dev/null
 cp "$here/build.lua" "$out/build.lua"
 cp "$here/postprocess.py" "$out/postprocess.py"
-(cd "$out" && pandoc -f docx+styles --lua-filter="$here/reverse.lua" --extract-media=. --wrap=none source.docx -t markdown -o doc.md && rm source.docx)
+(cd "$out" && pandoc -f docx+styles --lua-filter="$here/reverse.lua" --extract-media=. --wrap=none source.docx -t markdown-smart -o doc.md && rm source.docx)
 cat > "$out/build.sh" <<'EOF'
 #!/bin/sh
-cd "$(dirname "$0")" && pandoc doc.md -f markdown -o rebuilt.docx --reference-doc=reference.docx --lua-filter=build.lua && python3 postprocess.py reference.docx rebuilt.docx table-widths.txt
+cd "$(dirname "$0")" && pandoc doc.md -f markdown-smart -o rebuilt.docx --reference-doc=reference.docx --lua-filter=build.lua && python3 postprocess.py reference.docx rebuilt.docx table-widths.txt
 EOF
 echo "$out"

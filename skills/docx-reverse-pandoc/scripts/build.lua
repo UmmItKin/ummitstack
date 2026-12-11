@@ -30,11 +30,23 @@ if ef then
   ef:close()
 end
 
+-- the run properties of each line break in the original, in order; used only when the number of breaks has not changed
+local break_props = {}
+local bf = io.open("breaks.txt")
+if bf then
+  for line in bf:lines() do
+    break_props[#break_props + 1] = line
+  end
+  bf:close()
+end
+local exact_breaks, break_count = false, 0
+
 local apply, count = false, 0
 
 local function check(doc)
-  local n = 0
-  doc:walk({ Table = function() n = n + 1 end })
+  local n, breaks = 0, 0
+  doc:walk({ Table = function() n = n + 1 end, LineBreak = function() breaks = breaks + 1 end })
+  exact_breaks = #break_props > 0 and breaks == #break_props
   apply = n == #widths
   if #widths > 0 and not apply then
     io.stderr:write("build.lua: the document has " .. n .. " tables but table-widths.txt lists " .. #widths .. "; widths not applied\n")
@@ -84,4 +96,59 @@ local function toc(el)
   end
 end
 
-return { { Pandoc = check }, { Table = fit, RawBlock = toc } }
+-- with the same number of breaks as the original, each gets its own run properties back
+local function exact_break()
+  if not exact_breaks then
+    return nil
+  end
+  break_count = break_count + 1
+  local pr = break_props[break_count]
+  return pandoc.RawInline("openxml", "<w:r>" .. (pr ~= "" and ("<w:rPr>" .. pr .. "</w:rPr>") or "") .. "<w:br/></w:r>")
+end
+
+-- Pandoc writes a line break as a bare run; inside a styled span it gets that span's style, as it had in the original
+local function styled_breaks(el)
+  local style = el.attributes["custom-style"]
+  if not style then
+    return nil
+  end
+  return el:walk({
+    LineBreak = function()
+      return pandoc.RawInline("openxml", '<w:r><w:rPr><w:rStyle w:val="' .. style .. '"/></w:rPr><w:br/></w:r>')
+    end,
+  })
+end
+
+-- Pandoc moves a trailing break out of its span; a break beside a styled span takes that span's style
+local function styled_run(style)
+  return pandoc.RawInline("openxml", '<w:r><w:rPr><w:rStyle w:val="' .. style .. '"/></w:rPr><w:br/></w:r>')
+end
+
+local function neighbour_breaks(inlines)
+  local out, changed = {}, false
+  for i, el in ipairs(inlines) do
+    out[i] = el
+    if el.t == "LineBreak" then
+      local before, after = inlines[i - 1], inlines[i + 1]
+      local style = (before and before.t == "Span" and before.attributes["custom-style"]) or (after and after.t == "Span" and after.attributes["custom-style"])
+      if style then
+        out[i] = styled_run(style)
+        changed = true
+      end
+    end
+  end
+  if changed then
+    return out
+  end
+end
+
+local function raw_inline(el)
+  if el.format == "html" then
+    local n = el.text:match("^<!%-%-%s*X(%d+)%s*%-%->$")
+    if n then
+      return pandoc.RawInline("openxml", "<!--RAWX" .. n .. "-->")
+    end
+  end
+end
+
+return { { Pandoc = check }, { Table = fit, RawBlock = toc, RawInline = raw_inline }, { LineBreak = exact_break }, { Span = styled_breaks }, { Inlines = neighbour_breaks } }

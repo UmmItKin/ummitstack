@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: make_fixture.py out.docx [--textbox] [--shape] [--wps-textbox] [--missing-font]
+"""Usage: make_fixture.py out.docx [--textbox] [--shape] [--wps-textbox] [--missing-font] [--picture]
 """
 import re, subprocess, sys, zipfile
 
@@ -26,7 +26,17 @@ WPS_BOX = ('<w:p><w:r><mc:AlternateContent xmlns:mc="http://schemas.openxmlforma
            f'<w:txbxContent>{BOXPARAS}</w:txbxContent></v:textbox></v:rect></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>')
 
 
-def body(missing, textbox, shape=False, wps=False):
+# a 1x1 picture placed inline with explicit zero distances; Pandoc drops the distances
+PIXEL = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201d4e0b0d70000000049454e44ae426082")
+PICTURE = ('<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">'
+           '<wp:extent cx="1800000" cy="900000"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="3" name="Picture" descr="a small test picture"/>'
+           '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+           '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="3" name="Picture"/><pic:cNvPicPr/></pic:nvPicPr>'
+           '<pic:blipFill><a:blip r:embed="rIdPix1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+           '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="900000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
+
+
+def body(missing, textbox, shape=False, wps=False, picture=False):
     font = "Zzz Missing Font" if missing else "Arial"
     cell = lambda t, extra="", jc="": f'<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/>{extra}</w:tcPr><w:p><w:pPr>{jc}</w:pPr><w:r><w:t>{t}</w:t></w:r></w:p></w:tc>'
     return f"""<w:body>
@@ -35,7 +45,8 @@ def body(missing, textbox, shape=False, wps=False):
 <w:p/>
 <w:p><w:r><w:rPr><w:b/><w:sz w:val="40"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>
 <w:p><w:r><w:t>A plain paragraph with  two spaces and the default style.</w:t></w:r></w:p>
-{TEXTBOX if textbox else ""}{SHAPE if shape else ""}{WPS_BOX if wps else ""}
+<w:p><w:bookmarkStart w:id="5" w:name="mark_one"/><w:r><w:rPr><w:color w:val="00AA00"/></w:rPr><w:t xml:space="preserve">green end </w:t></w:r><w:r><w:br/></w:r><w:r><w:t xml:space="preserve">second line </w:t></w:r><w:bookmarkEnd w:id="5"/></w:p>
+{TEXTBOX if textbox else ""}{SHAPE if shape else ""}{WPS_BOX if wps else ""}{PICTURE if picture else ""}
 <w:p><w:r><w:br w:type="page"/></w:r></w:p>
 <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Chapter two</w:t></w:r></w:p>
 <w:tbl><w:tblPr><w:tblStyle w:val="Table"/><w:tblW w:w="9000" w:type="dxa"/><w:tblInd w:w="100" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="0000FF"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>
@@ -54,17 +65,18 @@ def main():
         for item in base.infolist():
             data = base.read(item.filename)
             if item.filename == "word/document.xml":
-                data = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:background w:color="112233"/>{body("--missing-font" in sys.argv, "--textbox" in sys.argv, "--shape" in sys.argv, "--wps-textbox" in sys.argv)}</w:document>'.encode()
+                data = f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {NS}><w:background w:color="112233"/>{body("--missing-font" in sys.argv, "--textbox" in sys.argv, "--shape" in sys.argv, "--wps-textbox" in sys.argv, "--picture" in sys.argv)}</w:document>'.encode()
             elif item.filename == "word/styles.xml":
                 s = data.decode()
                 for sid in ("Compact", "TableCaption", "FirstParagraph"):
                     s = re.sub(r'<w:style [^>]*w:styleId="%s".*?</w:style>' % sid, "", s, flags=re.S)
                 data = s.encode()
             elif item.filename == "word/_rels/document.xml.rels":
-                data = data.decode().replace("</Relationships>", '<Relationship Id="rIdHdr1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/></Relationships>').encode()
+                data = data.decode().replace("</Relationships>", '<Relationship Id="rIdHdr1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdPix1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/pixel.png"/></Relationships>').encode()
             elif item.filename == "[Content_Types].xml":
-                data = data.decode().replace("</Types>", '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>').encode()
+                data = data.decode().replace("</Types>", '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Default Extension="png" ContentType="image/png"/></Types>').encode()
             z.writestr(item, data)
+        z.writestr("word/media/pixel.png", PIXEL)
         z.writestr("word/header1.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr {NS}><w:p><w:r><w:t>Fixture header</w:t></w:r></w:p></w:hdr>')
 
 

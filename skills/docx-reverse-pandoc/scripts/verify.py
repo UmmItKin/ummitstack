@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage: verify.py original.docx out-dir [--no-render]
-Exit 0 when structure and fidelity pass and the page counts agree, otherwise 1.
+Exit 0 when structure, fidelity and identity pass and the page counts agree, otherwise 1.
 """
 import json, os, shutil, subprocess, sys
 
@@ -42,6 +42,10 @@ def main():
     last = text.splitlines()[-1] if text else ""
     gates["fidelity"] = {"result": "pass" if code == 0 else "fail", "detail": last, "lines": [l for l in text.splitlines() if l.startswith("FAIL")]}
 
+    code, text = run(sys.executable, os.path.join(HERE, "identity.py"), orig, rebuilt)
+    lines = text.splitlines()
+    gates["identity"] = {"result": "pass" if code == 0 else "fail", "detail": lines[-1] if lines else "no output", "lines": [l for l in lines if not l.startswith("verdict")]}
+
     look = {"result": "not verified", "detail": "no renderer or --no-render"}
     if render and all(shutil.which(t) for t in ("soffice", "pdftoppm", "magick")):
         n = 1
@@ -65,7 +69,7 @@ def main():
         json.dump(gates, f, indent=1)
     for k, v in gates.items():
         print(f"{k:10s} {v['result']:12s} {v.get('detail', '')}")
-    sys.exit(0 if gates["structure"]["result"] == "pass" and gates["fidelity"]["result"] == "pass" and gates["look"]["result"] != "fail" else 1)
+    sys.exit(0 if all(gates[g]["result"] == "pass" for g in ("structure", "fidelity", "identity")) and gates["look"]["result"] != "fail" else 1)
 
 
 if __name__ == "__main__":

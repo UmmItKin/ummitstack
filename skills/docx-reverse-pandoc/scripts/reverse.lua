@@ -33,12 +33,33 @@ local SPACE_RUN = '^<w:r>(.-)<w:t xml:space="preserve">( +)</w:t></w:r>$'
 local function with_props(el, front, back)
   return el:walk({
     Str = function(s)
-      local n = s.text:match("^SPMK(%d+)SPMK$")
-      if n then
-        return pandoc.RawInline("openxml", '<w:r><w:rPr>' .. front .. back .. '</w:rPr><w:t xml:space="preserve">' .. string.rep(" ", tonumber(n)) .. "</w:t></w:r>")
+      if not (s.text:find("SPMK%d+SPMK") or s.text:find("PGBRMK%d+PGBRMK")) or s.text:find("SHPMK") then
+        return nil
       end
+      -- split the text at each marker, so a marker joined to its neighbours still gets this span's run properties
+      local out, rest = {}, s.text
+      while true do
+        local a, b, kind, n
+        for _, k in ipairs({ "SPMK", "PGBRMK" }) do
+          local x, y, m = rest:find(k .. "(%d+)" .. k)
+          if x and (not a or x < a) then a, b, kind, n = x, y, k, m end
+        end
+        if not a then break end
+        if a > 1 then out[#out + 1] = pandoc.Str(rest:sub(1, a - 1)) end
+        if kind == "PGBRMK" then
+          out[#out + 1] = pandoc.RawInline("openxml", '<w:r><w:rPr>' .. front .. back .. '</w:rPr><w:br w:type="page"/></w:r>')
+        else
+          out[#out + 1] = pandoc.RawInline("openxml", '<w:r><w:rPr>' .. front .. back .. '</w:rPr><w:t xml:space="preserve">' .. string.rep(" ", tonumber(n)) .. "</w:t></w:r>")
+        end
+        rest = rest:sub(b + 1)
+      end
+      if #rest > 0 then out[#out + 1] = pandoc.Str(rest) end
+      return out
     end,
     RawInline = function(r)
+      if r.format == "openxml" and r.text == '<w:r><w:br w:type="page"/></w:r>' then
+        return pandoc.RawInline("openxml", '<w:r><w:rPr>' .. front .. back .. '</w:rPr><w:br w:type="page"/></w:r>')
+      end
       local pr, sp = r.text:match(SPACE_RUN)
       if r.format == "openxml" and sp then
         pr = pr:match("^<w:rPr>(.*)</w:rPr>$") or ""
@@ -68,6 +89,12 @@ end
 
 -- markers with no spaces around them, so Pandoc keeps them inside the text and its span
 local function marker(kind, n)
+  if kind == "PGBRMK" then
+    return pandoc.RawInline("openxml", '<w:r><w:br w:type="page"/></w:r>')
+  end
+  if kind == "RAWMK" then
+    return pandoc.RawInline("html", "<!-- X" .. n .. " -->")
+  end
   if kind == "TABMK" then
     return pandoc.RawInline("openxml", "<w:r><w:tab/></w:r>")
   end
@@ -78,11 +105,11 @@ local function marker(kind, n)
 end
 
 function Str(el)
-  if el.text:find("S[H]?PMK%d+S[H]?PMK") or el.text:find("TABMK%d+TABMK") then
+  if el.text:find("S[H]?PMK%d+S[H]?PMK") or el.text:find("TABMK%d+TABMK") or el.text:find("PGBRMK%d+PGBRMK") or el.text:find("RAWMK%d+RAWMK") then
     local out, rest = {}, el.text
     while true do
       local a, b, kind, n
-      for _, k in ipairs({ "SPMK", "SHPMK", "TABMK" }) do
+      for _, k in ipairs({ "SPMK", "SHPMK", "TABMK", "PGBRMK", "RAWMK" }) do
         local x, y, m = rest:find(k .. "(%d+)" .. k)
         if x and (not a or x < a) then a, b, kind, n = x, y, k, m end
       end
@@ -93,9 +120,6 @@ function Str(el)
     end
     if #rest > 0 then out[#out + 1] = pandoc.Str(rest) end
     return out
-  end
-  if el.text == "PAGEBREAKMARK" then
-    return pandoc.RawInline("openxml", '<w:r><w:br w:type="page"/></w:r>')
   end
   if el.text == "TABMARK" then
     return pandoc.RawInline("openxml", "<w:r><w:tab/></w:r>")

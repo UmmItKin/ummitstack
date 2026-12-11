@@ -130,7 +130,7 @@ def main():
             sys.exit("error: gates.json is missing; run verify.py first")
         run["gates"] = load(out, "gates.json", {})
         save(out, "run.json", run)
-        for g in GATES:
+        for g in GATES + tuple(k for k in run["gates"] if k not in GATES):
             print(f"{g}: {run['gates'].get(g, {}).get('result', 'not recorded')}")
     elif cmd == "finding" and len(a) >= 3 and a[2] == "add" and len(a) >= 7:
         findings.append({"id": f"F{len(findings) + 1}", "phase": a[3], "severity": a[4], "area": a[5], "evidence": " ".join(a[6:]), "state": "open", "reason": ""})
@@ -182,7 +182,7 @@ def write_report(out, run, findings):
     lines = [f"# Reverse report for {run['input']}", "", f"Profile {run['profile']}, subagents used {run['agents_used']} of {run['budget']}, fix rounds {run['rounds']}, status {run['run_status']}.", "", "## Phases", ""]
     lines += [f"- {p['id']}: {p['state']}" + (f" ({p['note']})" if p["note"] else "") for p in run["phases"]]
     lines += ["", "## Gates", ""]
-    for name in GATES:
+    for name in GATES + tuple(k for k in g if k not in GATES):
         v = g.get(name, {})
         lines.append(f"- {name}: {v.get('result', 'not recorded')}" + (f", {v['detail']}" if v.get("detail") else ""))
     lines += ["", "## Findings", ""]

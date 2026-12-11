@@ -8,7 +8,7 @@ import inventory
 
 DF_TAGS = ("rFonts", "color", "sz", "szCs", "highlight", "shd", "caps", "smallCaps", "spacing", "kern", "position")
 DP_TAGS = ("jc", "ind", "spacing", "keepNext", "keepLines", "pageBreakBefore", "pBdr", "shd", "tabs", "contextualSpacing", "textDirection")
-CELL_TAGS = ("tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark")
+CELL_TAGS = ("tcW", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark")
 TOKEN = re.compile(r"<(/?)w:(tbl|sdt|p)(?=[\s>/])[^>]*?(/?)>")
 KEEP = re.compile(r"<w:t(?: [^>]*)?>[^<]*\S|<w:drawing|<w:pict|<w:br\b|<w:sectPr|<w:fldChar|<w:fldSimple|<w:object|<w:instrText")
 
@@ -94,9 +94,18 @@ def top_level_paragraphs(s):
     return spans
 
 
+def cell_paragraphs(s):
+    """Paragraphs inside table cells that are followed by another paragraph in the same cell. Pandoc drops the empty ones; the last one is written back by Pandoc itself."""
+    spans = []
+    for tc in re.finditer(r"<w:tc>(?:(?!<w:tbl>|</w:tc>).)*</w:tc>", s, re.S):
+        ps = [(tc.start() + m.start(), tc.start() + m.end()) for m in re.finditer(r"<w:p(?: [^>]*)?/>|<w:p(?: [^>]*)?>.*?</w:p>", tc.group(), re.S)]
+        spans.extend(ps[:-1])
+    return spans
+
+
 def empty_paragraphs(doc):
     kept = []
-    for a, b in reversed(top_level_paragraphs(doc)):
+    for a, b in sorted(top_level_paragraphs(doc) + cell_paragraphs(doc), reverse=True):
         p = doc[a:b]
         if not KEEP.search(p):
             kept.append((a, b, declare(re.sub(r"\s+", " ", p), doc)))
@@ -180,6 +189,77 @@ def keep_shapes(doc, out):
     return doc
 
 
+RUN = re.compile(r"<w:r(?: [^>]*)?>.*?</w:r>", re.S)
+FORMATTED = re.compile(r"<w:rPr>(?:(?!</w:rPr>).)*<w:(?:b|i|u|strike|caps|smallCaps|color|sz|rFonts|shd|highlight|spacing|vertAlign|rStyle)\b", re.S)
+
+
+def run_props(r):
+    m = re.search(r"<w:rPr>.*?</w:rPr>", r, re.S)
+    return m.group() if m else ""
+
+
+def edge_spaces(doc):
+    """Pandoc drops a single space at the end of a paragraph or before a line break, and moves one at the edge of a styled run out of its span, where it loses
+    the formatting. Mark such a space as SPMK1SPMK, which reverse.lua writes back as a raw run with the formatting of its span."""
+    def para(p):
+        text = p.group()
+        runs = list(RUN.finditer(text))
+        out, last = [], 0
+        for k, r in enumerate(runs):
+            body = r.group()
+            m = re.search(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)", body)
+            if not m or len(re.findall(r"<w:t[ >]", body)) != 1:
+                continue
+            t, props, formatted = m.group(2), run_props(body), bool(FORMATTED.search(body))
+            nxt = runs[k + 1].group() if k + 1 < len(runs) else None
+            prv = runs[k - 1].group() if k else None
+            starts_with_break = lambda x: x is not None and re.match(r"<w:r(?: [^>]*)?>(?:<w:rPr>.*?</w:rPr>)?\s*<w:br\b", x, re.S) is not None
+            ends_with_break = lambda x: x is not None and re.search(r"<w:br\b[^>]*/>\s*</w:r>$", x) is not None
+            new = t
+            br_after = re.search(r"</w:t>\s*<w:br\b", body) is not None
+            br_before = re.search(r"<w:br\b[^>]*/>\s*<w:t[ >]", body) is not None
+            if re.search(r"\S $", t) and (br_after or nxt is None or starts_with_break(nxt) or (formatted and run_props(nxt) != props)):
+                new = new[:-1] + "SPMK1SPMK"
+            if re.match(r"^ \S", t) and (br_before or prv is None or ends_with_break(prv) or (formatted and run_props(prv) != props)):
+                new = "SPMK1SPMK" + new[1:]
+            if new != t:
+                out.append(text[last:r.start()] + body.replace(m.group(0), m.group(1) + new + m.group(3), 1))
+                last = r.end()
+        return "".join(out) + text[last:]
+
+    return re.sub(r"<w:p(?: [^>]*)?>.*?</w:p>", para, doc, flags=re.S)
+
+
+RUN_X = r"<w:r(?: [^>]*)?>(?:(?!</w:r>).)*</w:r>"
+COMPLEX_FIELD = re.compile(r'<w:r(?: [^>]*)?>(?:(?!</w:r>).)*?w:fldCharType="begin"(?:(?!</w:r>).)*</w:r>(?:(?!w:fldCharType="begin").)*?w:fldCharType="end"(?:(?!</w:r>).)*</w:r>', re.S)
+
+
+def raw_inlines(doc):
+    """Bookmarks and SEQ caption fields (the number is a live field in Word) cannot be written in Markdown. Cut each out as raw XML, leave a marker, and keep the XML in raw-inlines.json."""
+    items = []
+
+    def keep(xml):
+        items.append(xml)
+        return f"<w:r><w:t>RAWMK{len(items)}RAWMK</w:t></w:r>"
+
+    def para(p):
+        s = p.group()
+        s = COMPLEX_FIELD.sub(lambda m: keep(m.group()) if re.search(r"<w:instrText[^>]*>\s*SEQ\b", m.group()) else m.group(), s)
+        s = re.sub(r'<w:fldSimple\b[^>]*w:instr="[^"]*\bSEQ\b[^"]*"[^>]*>.*?</w:fldSimple>', lambda m: keep(m.group()), s, flags=re.S)
+        return re.sub(r"<w:bookmark(?:Start|End)\b[^>]*/>", lambda m: keep(m.group()), s)
+
+    return re.sub(r"<w:p(?: [^>]*)?>.*?</w:p>", para, doc, flags=re.S), items
+
+
+def break_props(doc):
+    """The run properties of every line break, in document order, one line each (empty when the run has none), so build.lua can give each break back its own formatting."""
+    props = []
+    for m in re.finditer(r"<w:r(?: [^>]*)?>((?:(?!</w:r>).)*)</w:r>", doc, re.S):
+        pr = re.search(r"<w:rPr>(.*?)</w:rPr>", m.group(1), re.S)
+        props += [re.sub(r"\s+", " ", pr.group(1)) if pr else ""] * len(re.findall(r"<w:br\b[^>]*/>", m.group(1)))
+    return props
+
+
 def reading_copy(src, out):
     z = zipfile.ZipFile(src)
     doc = z.read("word/document.xml").decode("utf-8")
@@ -188,12 +268,16 @@ def reading_copy(src, out):
     toc = toc_block(doc)
     # the original with text boxes lifted the same way, so postprocess.py can match their paragraphs by text
     (out / "original-flat.xml").write_text(lift_shapes(doc)[0], encoding="utf-8")
-    doc = re.sub(r'<w:br\b[^>]*w:type="page"[^>]*/>', '<w:t xml:space="preserve"> PAGEBREAKMARK </w:t>', doc)
+    doc = re.sub(r'<w:br\b[^>]*w:type="page"[^>]*/>', "<w:t>PGBRMK1PGBRMK</w:t>", doc)
     # no spaces around the marker: they would come back as real spaces beside the tab
     doc = re.sub(r"<w:tab\s*/>", "<w:t>TABMK1TABMK</w:t>", doc)
     doc = keep_shapes(doc, out)
+    doc, raw = raw_inlines(doc)
+    (out / "raw-inlines.json").write_text(json.dumps(raw), encoding="utf-8")
+    (out / "breaks.txt").write_text("".join(p + "\n" for p in break_props(doc)), encoding="utf-8")
     # Markdown folds a run of spaces into one, and Pandoc moves a space-only run out of its span; carry the count as SPMKnSPMK and reverse.lua writes it back as a raw run
     doc = re.sub(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)", lambda m: m.group(1) + re.sub(r" {2,}|^ +$", lambda s: f"SPMK{len(s.group())}SPMK", m.group(2)) + m.group(3), doc)
+    doc = edge_spaces(doc)
     doc = re.sub(r'<w:fldSimple\b[^>]*w:instr="[^"]*SEQ[^"]*"[^>]*>(.*?)</w:fldSimple>', r"\1", doc, flags=re.S)
     doc, run_defs = direct_run_styles(doc, default_c)
     doc, empties = empty_paragraphs(doc)

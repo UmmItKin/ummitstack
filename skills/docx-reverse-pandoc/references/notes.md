@@ -19,7 +19,7 @@ Marked "tested" were run with Pandoc 3.11 and LibreOffice while writing this ski
 
 ## Page breaks
 
-Pandoc drops page breaks when it reads a DOCX. Tested: 9 in the original, 0 in the rebuild. `extract_parts.py` makes a reading copy where each break is the text `PAGEBREAKMARK`, and `reverse.lua` turns that into a raw `<w:br w:type="page"/>` run in `doc.md`. The rebuild then has the same number. Tested.
+Pandoc drops page breaks when it reads a DOCX. Tested: 9 in the original, 0 in the rebuild. `extract_parts.py` makes a reading copy where each break is the text `PGBRMK1PGBRMK` (no spaces around it, so no space leaks into the text), and `reverse.lua` turns that into a raw `<w:br w:type="page"/>` run in `doc.md`. The rebuild then has the same number. Tested.
 
 ## Table of contents
 
@@ -72,6 +72,19 @@ A table of contents is a content control holding a field. Pandoc reads its entri
 - `inventory.py` lists the fonts named in styles, in body runs (including the fonts of the `DF` styles the text uses), in headers and footers, and the theme fonts, and checks each with `fc-match`. Tested on a document whose theme font was not installed: that font and others were reported missing.
 - The rebuild names the same fonts, because the styles and the theme come from the original. Nothing is embedded.
 - LibreOffice does not resolve theme font references. Tested: text that only had the theme font fell back to a CJK font, while text with an explicit font name fell back to a different one, so cell headers and line spacing looked different in the render although the XML was the same. Judge the look with the real fonts installed.
+
+## What the identity count found that the other gates missed
+
+Found by running `identity.py` on a real report and then the render. Each was invisible to the structure and fidelity gates, and each is now fixed and covered in `tests/run.sh`.
+
+- Pandoc's smart typography turned a space after an abbreviation into a non-breaking space. Both directions use `markdown-smart` now.
+- A single space at the end of a paragraph or before a line break was dropped, and a space at the edge of a styled run lost the run's formatting when Pandoc moved it out of the span. `edge_spaces` marks them as `SPMK1SPMK`.
+- A line break is written as a bare run, so a code block lost its font on every newline. `breaks.txt` keeps the run properties of each break in order, and `build.lua` writes them back when the number of breaks is unchanged. Otherwise a break takes the style of the span beside it.
+- Pandoc rewrote every picture and left out `distL` and `distR`. The renderer then used its default of 114300 EMU (0.125 inch) and the picture moved right. A picture with the same bytes and size gets its original element back.
+- Empty paragraphs inside a table cell were dropped, and cells took the grid widths instead of their own.
+- Live `SEQ` caption numbers became plain text, and 39 of 65 bookmarks were lost. Both are cut out as raw XML and put back after the build. A bookmark Pandoc invents for a heading stays only when a link points at it.
+- Custom XML parts and the endnotes part were not written, and the document properties were replaced.
+- A paragraph holding only a page break did not get its original properties back, because the format transfer skipped paragraphs without text.
 
 ## Why the compare is not enough
 

@@ -43,6 +43,7 @@ If a match is public information the project means to publish, name the file and
 | Ignored fonts until asked | Two fonts used by the text were missing, never mentioned | Architecture: `reverse.sh` exits 3 on a missing text font unless `--allow-missing-fonts` |
 | Fixed formatting piecemeal | Each round found a new lost property | Architecture: `coverage.py` ledger of every property, with an `unhandled` state that fails |
 | Said done without proof | Runs reported complete with no look check | Types: `run.py validate` rejects done phases without artifacts, missing gates, open high findings |
+| Called a rebuild identical while pictures sat 0.125 inch off, caption numbers were no longer fields and 39 bookmarks were gone | Structure, fidelity and look gates all passed; only a pixel diff and an exact count showed it | Test and architecture: `identity.py` counts every category and is the `identity` gate in `verify.py`; each cause has a mutation case in `tests/run.sh` |
 | Hand-written one-off checks gave wrong numbers | An awk average printed 0.129 instead of 0.039 | Architecture: `pagescore.py` and `verify.py` compute the numbers |
 | Real project data leaked into a public repo | Personal and course details in a template | Check: `check-commit-info` scan before every commit |
 
@@ -55,6 +56,7 @@ If a match is public information the project means to publish, name the file and
 | Every used property is carried, native, ignorable or accepted | `coverage.py` exit 1; `tests/run.sh` text box case |
 | A run is complete only with all phases, gates and no open high or medium finding | `run.py validate`; `tests/check_run.py` |
 | Rebuilt XML parses, no cell has two tcPr | `tests/check_xml.py` |
+| A rebuild is called identical only when `identity.py` prints IDENTICAL, every rendered page is identical and no text font is missing | `docx-reverse-pandoc/scripts/identity.py`, the `identity` gate in `verify.py`; `tests/run.sh` (a mutation of text, colour, field, bookmark, cell width, picture distance, alt text or margin must fail) |
 | Subagents are sonnet at low effort, within the profile budget | `run.py validate` (budget); SKILL.md rule (model, judgment) |
 | Never delete in the user's folders; redo in a new out-dir | `reverse.sh` refuses a used out-dir; SKILL.md rule |
 | No personal data in this public repo; never commit unless asked | `check-commit-info`; SKILL.md rule |

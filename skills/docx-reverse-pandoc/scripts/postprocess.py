@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: postprocess.py reference.docx rebuilt.docx [table-widths.txt]
 """
-import difflib, html, json, os, re, sys, zipfile
+import difflib, hashlib, html, json, os, posixpath, re, sys, zipfile
 
 
 def background(ref):
@@ -25,6 +25,8 @@ def fit_table(tbl, widths):
             col += span
             tcw = f'<w:tcW w:w="{w}" w:type="dxa"/>'
             body = c.group()
+            if "<w:tcW" in body:
+                return body  # the original cell width was restored by apply_props
             body = re.sub(r"^<w:tc>\s*<w:tcPr\s*/>", "<w:tc>", body, count=1)
             if re.match(r"<w:tc>\s*<w:tcPr>", body):
                 return re.sub(r"<w:tcPr>", "<w:tcPr>" + tcw, body, count=1)
@@ -131,10 +133,9 @@ def para_list(xml):
     out = []
     for m in re.finditer(r"<w:p(?: [^>]*)?>.*?</w:p>", xml, re.S):
         # a shape marker counts as its SHPMKnSHPMK text in original-flat.xml, so a paragraph holding only a shape still gets its format
-        text = "".join(t or f"SHPMK{n}SHPMK" for t, n in re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>|<!--SHAPE (\d+)-->", m.group()))
+        text = "".join(t or (f"SHPMK{n}SHPMK" if n else "PGBRK") for t, n, _ in re.findall(r'<w:t(?: [^>]*)?>([^<]*)</w:t>|<!--SHAPE (\d+)-->|(<w:br\b[^>]*w:type="page"[^>]*/>)', m.group()))
         text = re.sub(r"\s+", " ", html.unescape(text)).strip()
-        if text:
-            out.append((text, m))
+        out.append((text, m))
     return out
 
 
@@ -194,6 +195,11 @@ def restore_shapes(s, original, folder):
         return "<w:r>" + x + "</w:r>"
 
     s = re.sub(r"<w:r><!--SHAPE (\d+)--></w:r>", shape, s)
+    return add_namespaces(s, original)
+
+
+def add_namespaces(s, original):
+    """Declare on the root the prefixes the original declares, so raw XML taken from it stays valid."""
     root = re.search(r"<w:document\b[^>]*>", s).group()
     have = dict(re.findall(r'xmlns:(\w+)="([^"]*)"', root))
     orig = re.search(r"<w:document\b[^>]*>", original).group()
@@ -202,6 +208,98 @@ def restore_shapes(s, original, folder):
     if ign and "mc:Ignorable" not in root:
         add += " " + ign.group()
     return s.replace(root, root[:-1] + add + ">", 1)
+
+
+def rel_targets(zf, part="word/_rels/document.xml.rels"):
+    xml = zf.read(part).decode("utf-8") if part in zf.namelist() else ""
+    out = {}
+    for m in re.finditer(r"<Relationship [^>]*/>", xml):
+        i, t = re.search(r'Id="([^"]*)"', m.group()), re.search(r'Target="([^"]*)"', m.group())
+        if i and t and "TargetMode" not in m.group():
+            out[i.group(1)] = posixpath.normpath(posixpath.join("word", t.group(1)))
+    return out
+
+
+def drawing_key(xml, rels, zf):
+    blip = re.search(r'<a:blip\b[^>]*\br:embed="([^"]*)"', xml)
+    ext = re.search(r'<wp:extent cx="(\d+)" cy="(\d+)"', xml)
+    part = rels.get(blip.group(1)) if blip else None
+    data = zf.read(part) if part and part in zf.namelist() else None
+    return (hashlib.sha1(data).hexdigest() if data is not None else None, ext.groups() if ext else None), (blip.group(1) if blip else None)
+
+
+def restore_drawings(s, original, ref_zip, built_zip):
+    """Pandoc rewrites every picture and drops its attributes (distances, alt text), so LibreOffice and Word place it differently. When a picture has the same image bytes and size as one
+    in the original, put the original element back, keeping the relationship id of the rebuilt file. A picture that was edited keeps what Pandoc wrote."""
+    outside = re.sub(r"<mc:AlternateContent\b.*?</mc:AlternateContent>", "", original, flags=re.S)
+    ref_rels, built_rels = rel_targets(ref_zip), rel_targets(built_zip)
+    pool = [(drawing_key(m.group(), ref_rels, ref_zip)[0], m.group()) for m in re.finditer(r"<w:drawing>.*?</w:drawing>", outside, re.S)]
+
+    def swap(m):
+        key, rid = drawing_key(m.group(), built_rels, built_zip)
+        for k, (pkey, xml) in enumerate(pool):
+            if pkey == key and rid:
+                del pool[k]
+                return re.sub(r'(\br:embed=")[^"]*', lambda x: x.group(1) + rid, xml, count=1)
+        return m.group()
+
+    new = re.sub(r"<w:drawing>.*?</w:drawing>", swap, s, flags=re.S)
+    if new == s:
+        return s
+    seen, top = set(), max([int(n) for n in re.findall(r'<wp:docPr\b[^>]*?\bid="(\d+)"', new)] + [0])
+
+    def unique(m):  # the original ids are unique among themselves; a picture Pandoc kept must not reuse one
+        nonlocal top
+        n = int(m.group(2))
+        if n in seen:
+            top += 1
+            n = top
+        seen.add(n)
+        return m.group(1) + str(n)
+
+    new = re.sub(r'(<wp:docPr\b[^>]*?\bid=")(\d+)', unique, new)
+    return add_namespaces(new, original)
+
+
+def restore_raw_inlines(s, folder):
+    """Put back the bookmarks and SEQ fields cut out by extract_parts.py. A bookmark Pandoc wrote itself is dropped unless a link needs it, and the rest get ids that cannot clash."""
+    path = os.path.join(folder, "raw-inlines.json")
+    if not os.path.exists(path):
+        return s
+    items = json.load(open(path, encoding="utf-8"))
+    names = set(re.findall(r'<w:bookmarkStart\b[^>]*w:name="([^"]*)"', "".join(items)))
+    linked = set(re.findall(r'w:anchor="([^"]*)"', s))
+    # a bookmark Pandoc made for a heading stays only when a link points at it
+    drop = {i for i, n in re.findall(r'<w:bookmarkStart w:id="(\d+)" w:name="([^"]*)"\s*/>', s) if n in names or n not in linked}
+    s = re.sub(r'<w:bookmarkStart w:id="(\d+)" w:name="[^"]*"\s*/>', lambda m: "" if m.group(1) in drop else m.group(0), s)
+    s = re.sub(r'<w:bookmarkEnd w:id="(\d+)"\s*/>', lambda m: "" if m.group(1) in drop else m.group(0), s)
+    s = re.sub(r'(<w:bookmark(?:Start|End) w:id=")(\d+)', lambda m: m.group(1) + str(int(m.group(2)) + 100000), s)
+    return re.sub(r"<!--RAWX(\d+)-->", lambda m: items[int(m.group(1)) - 1], s)
+
+
+def kept_part(name):
+    return name.startswith("customXml/") or name == "word/endnotes.xml"
+
+
+def restore_rels(rels, ref_rels):
+    """Add the relationships to the custom XML data and the endnotes part, with ids that do not clash."""
+    have = set(re.findall(r'Target="([^"]*)"', rels))
+    ids = set(re.findall(r'Id="([^"]*)"', rels))
+    add, n = "", 900
+    for m in re.finditer(r"<Relationship [^>]*/>", ref_rels):
+        target = re.search(r'Target="([^"]*)"', m.group()).group(1)
+        if (target.startswith("../customXml/") or target == "endnotes.xml") and target not in have:
+            while f"rId{n}" in ids:
+                n += 1
+            ids.add(f"rId{n}")
+            add += re.sub(r'Id="[^"]*"', f'Id="{"rId" + str(n)}"', m.group())
+    return rels.replace("</Relationships>", add + "</Relationships>") if add else rels
+
+
+def restore_content_types(types, ref_types):
+    add = "".join(m.group() for m in re.finditer(r"<Override [^>]*/>", ref_types)
+                  if re.search(r'PartName="/(customXml/|word/endnotes\.xml)', m.group()) and re.search(r'PartName="[^"]*"', m.group()).group() not in types)
+    return types.replace("</Types>", add + "</Types>") if add else types
 
 
 def main():
@@ -217,10 +315,17 @@ def main():
     props = json.load(open(props_path, encoding="utf-8")) if os.path.exists(props_path) else []
     bg = background(ref)
     tmp = out + ".tmp"
+    zref = zipfile.ZipFile(ref)
     with zipfile.ZipFile(out) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
             data = zin.read(item.filename)
-            if item.filename == "word/document.xml":
+            if item.filename == "word/_rels/document.xml.rels":
+                data = restore_rels(data.decode("utf-8"), zref.read(item.filename).decode("utf-8")).encode("utf-8")
+            elif item.filename == "docProps/core.xml" and "docProps/core.xml" in zref.namelist():
+                data = zref.read("docProps/core.xml")
+            elif item.filename == "[Content_Types].xml":
+                data = restore_content_types(data.decode("utf-8"), zref.read(item.filename).decode("utf-8")).encode("utf-8")
+            elif item.filename == "word/document.xml":
                 s = data.decode("utf-8")
                 if bg and "<w:background" not in s:
                     s = re.sub(r"<w:body\b", lambda m: bg + m.group(), s, count=1)
@@ -239,10 +344,15 @@ def main():
                     print(f"postprocess.py: {len(tables)} tables but {len(widths)} widths listed; table widths not applied", file=sys.stderr)
                 original = zipfile.ZipFile(ref).read("word/document.xml").decode("utf-8")
                 flat = os.path.join(os.path.dirname(os.path.abspath(out)), "original-flat.xml")
+                s = restore_raw_inlines(s, os.path.dirname(os.path.abspath(out)))
                 s = transfer_paragraph_formats(open(flat, encoding="utf-8").read() if os.path.exists(flat) else original, s)
+                s = restore_drawings(s, original, zref, zin)
                 s = restore_shapes(s, original, os.path.dirname(os.path.abspath(out)))
                 data = s.encode("utf-8")
             zout.writestr(item, data)
+        for name in zref.namelist():
+            if kept_part(name) and name not in zin.namelist():
+                zout.writestr(name, zref.read(name))
     os.replace(tmp, out)
 
 
