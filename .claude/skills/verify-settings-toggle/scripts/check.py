@@ -6,13 +6,20 @@ stated space, plus symlink and 0600 permission cases, and checks what they promi
 the user's except their own entry, preserve symlinks and 0600 file mode, and leave an unreadable or malformed file alone.
 Exit 0 when every violation is in the known findings; exit 1 on a new violation or on a known finding that no longer
 occurs."""
-import contextlib, copy, importlib.util, io, itertools, json, os, stat, sys, tempfile
+import atexit, contextlib, copy, importlib.util, io, itertools, json, os, shutil, stat, sys, tempfile
 
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../../.."))
 
+
+
+def scratch_dir():
+    """A temporary folder that is removed when the check ends (each run writes about 3,000 small files, and /tmp is a tmpfs with a fixed number of inodes)."""
+    d = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, d, True)
+    return d
 
 def load_mod(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -163,7 +170,7 @@ def record_hit(found, prefix, prop, tags, example, canon=None):
 
 
 def check_one_toggle(found, prefix, mod, event, other_event, mark):
-    tmp = tempfile.mkdtemp()
+    tmp = scratch_dir()
     n = [0]
 
     def fresh(text):
@@ -253,7 +260,7 @@ def check_one_toggle(found, prefix, mod, event, other_event, mark):
 
 def check_no_coauthor(found, code):
     prefix = "no-coauthor:"
-    tmp = tempfile.mkdtemp()
+    tmp = scratch_dir()
     n = [0]
 
     def fresh(text):
