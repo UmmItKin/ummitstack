@@ -50,7 +50,8 @@
  {
   "id": "report",
   "artifacts": [
-   "REPORT.md"
+   "REPORT.md",
+   "report.html"
   ]
  }
 ]

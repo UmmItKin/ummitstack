@@ -7,14 +7,14 @@ The scripts do the mechanical work. A subagent only looks, never edits.
 | # | Phase | Command | Artifact | Stop and ask when |
 |---|---|---|---|---|
 | 0 | setup | `python3 <skill-dir>/scripts/run.py init <out> --input <file> --profile quick` | `run.json` | the input is not a DOCX |
-| 1 | fonts | `python3 <skill-dir>/scripts/inventory.py <file> > <out>/inventory-original.txt` | `inventory-original.txt` | the text uses a font that is not installed |
+| 1 | fonts | `python3 <skill-dir>/scripts/inventory.py <file> > <out>/inventory-original.txt`, then `fonts.py suggest <file>` and, after the user answers the menu, `fonts.py apply <out> substitute\|installed\|continue` | `inventory-original.txt`, `fonts.json` when fonts are missing | the text uses a font that is not installed: ask, never guess |
 | 2 | coverage | `python3 <skill-dir>/scripts/coverage.py <file> <out>` | `coverage.json` | a unit is `unhandled` and not accepted |
 | 3 | reverse | `sh <skill-dir>/scripts/reverse.sh <file> <out>` | `doc.md`, `reference.docx`, `build.sh` and the table files | `reverse.sh` exits non-zero |
 | 4 | rebuild | `sh <out>/build.sh` | `rebuilt.docx` | Pandoc or `postprocess.py` fails |
 | 5 | verify-structure | `python3 <skill-dir>/scripts/verify.py <file> <out> --no-render` | `gates.json` | structure, fidelity or identity fails after the fix rounds |
 | 6 | verify-look | `python3 <skill-dir>/scripts/verify.py <file> <out>` | `gates.json`, a `verify-N` folder with `compare.png` | the page counts differ |
 | 7 | fix | edit `doc.md` or the scripts, then repeat phases 4 to 6 | `findings.json` | after 3 rounds, report what is left |
-| 8 | report | `run.py gates <out>`, then `run.py report <out>` | `REPORT.md` | `report` lists what stops it from closing |
+| 8 | report | `run.py gates <out>`, then `run.py report <out>`, then `report_html.py <out>` | `REPORT.md`, `report.html` | `report` lists what stops it from closing |
 
 Record each phase with `run.py phase <out> <phase> done`. `run.py agents <out> N` is only for runs that used subagents; leave it out otherwise. A phase that does not apply is `skipped` with a note, and a
 phase that stopped the run is `blocked` or `failed` with a note.

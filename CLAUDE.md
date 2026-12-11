@@ -65,6 +65,9 @@ If a match is public information the project means to publish, name the file and
 | A PDF rebuild is the same only when text, font, size, baseline, width, shapes and pages match | `pdf-reverse-pandoc/scripts/fidelity.py`; `tests/mutate.py` cases |
 | Scanned PDFs and unredrawn curves or pictures stop the run unless accepted | `reverse.py` exit 2; `verify.py` structure gate |
 | The run state machine keeps its invariants (complete only with proof, every required gate including identity, bounded rounds and budget, a recorded decision for missing fonts, and a report.html that never outlives its closed run) | `specs/pipeline.tla` with `pipeline.cfg` (docx) and `pipeline-pdf.cfg` via `scripts/tla-check.sh`, part of `scripts/check.sh`; `tests/check_run.py` |
+| A missing text font is decided by the user (a menu with the closest installed stand-in named) and the decision is recorded before a run closes; renders use only the stand-ins chosen | `fonts.py suggest` and `apply`, `run.py font`; `docx-reverse-pandoc/tests/run.sh` and `check_run.py` |
+| A docx run folder holds only its own data and a build.sh of a few lines; the helpers live once in `~/.docx-reverse/engine` | `reverse.sh`; `docx-reverse-pandoc/tests/run.sh` (home folder cases, with `DOCX_REVERSE_HOME` in a temporary folder) |
+| The HTML report is written only for a closed run, escapes everything from the run and has no script | `report_html.py`; `docx-reverse-pandoc/tests/run.sh` (the report cases) |
 | Every skill is checked cold by a fresh low-effort subagent before it is published (own tests miss gaps a reader hits) | `verify-skill` (`static_check.py`, `references/cold-start.md`); its own `tests/run.sh` |
 | A skill score comes from score.py, never a hand-written checklist, and a hard gate caps the score | `score-skill/scripts/score.py`; `tests/run.sh` (fixture skills) |
 | A fan-out prompt gives every subagent disjoint files, an output path and a merge step | `prompt-how/tests/run.sh` |

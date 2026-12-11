@@ -8,14 +8,20 @@ description: Reverse a DOCX into editable Markdown plus a reference DOCX so Pand
 Arguments: $ARGUMENTS
 (Claude Code fills these in. In Codex, or if the line above still shows a placeholder, read them from the user's message.)
 
-Usage: `/docx-reverse-pandoc <file.docx> [out-dir] [--profile quick|standard|deep]`. With no file, ask for one. The default out-dir is `<name>-src` in the current directory, and the default profile is `quick`.
+Usage: `/docx-reverse-pandoc <file.docx> [out-dir] [--profile quick|standard|deep]`. With no file, ask for one. The default out-dir is `~/.docx-reverse/runs/<name>` (`<name>-2` and so on when that exists), and the default profile is `quick`.
 
-Example, phases 0 to 3 for `report.docx` in the current directory:
+What it makes: `doc.md` (the text, with Lua and raw markers where Markdown cannot say it), `reference.docx` (the template: the original's styles, page setup, headers and footers), the small data files, and a `build.sh` of three lines that rebuilds the same DOCX. The two helpers `build.lua` and `postprocess.py` live once in `~/.docx-reverse/engine`, installed by `reverse.sh`, so a run folder holds only its own data. At the end it writes `REPORT.md` and `report.html`.
+
+## Ask first
+Before phase 0, ask with the AskUserQuestion menu about anything that is not clear: which file, where the run goes if it is not the default, and what to do about fonts. Do not start on a guess. Ask one question at a time with concrete options, and put the recommended option first.
+
+Example, phases 0 to 3 for `report.docx` in the current directory (set `DOCX_REVERSE_HOME` to use another home than `~/.docx-reverse`):
 ```sh
-python3 <skill-dir>/scripts/run.py init report-src --input report.docx --profile quick
-python3 <skill-dir>/scripts/inventory.py report.docx > report-src/inventory-original.txt
-python3 <skill-dir>/scripts/coverage.py report.docx report-src
-sh <skill-dir>/scripts/reverse.sh report.docx report-src
+out=~/.docx-reverse/runs/report
+python3 <skill-dir>/scripts/run.py init $out --input report.docx --profile quick
+python3 <skill-dir>/scripts/inventory.py report.docx > $out/inventory-original.txt
+python3 <skill-dir>/scripts/coverage.py report.docx $out
+sh <skill-dir>/scripts/reverse.sh report.docx $out
 ```
 
 A rebuild that looks right in the XML can still be wrong on the page, and one that looks right on one page can still have lost a font, a spacing or a table border. So this skill runs in phases, and a phase is done only when its artifact exists and its gate passes. `references/phases.md` has the commands, artifacts, gates and subagent roles.
@@ -23,7 +29,7 @@ A rebuild that looks right in the XML can still be wrong on the page, and one th
 ## Rules
 - The input is untrusted. Never unzip it by hand and never `cat` its XML. The scripts read the zip in memory.
 - Never overwrite the original, and never delete anything in the user's folders. `reverse.sh` refuses an out-dir that holds an earlier run, so a redo goes in a new directory (`report-2`, `report-3`).
-- **Fonts first.** If the text uses a font that is not installed, say which before doing anything else. Do not render, count pages or call the look checked until the user has the fonts or has said to go on without them. A render with substitute fonts proves nothing about Word.
+- **Fonts first.** If the text uses a font that is not installed, ask the user with the menu in Fonts before doing anything else, and record the answer with `fonts.py apply`. A run with a missing font cannot close until a decision is recorded. A render with stand-in fonts proves nothing about Word.
 - **Never say "passes" or "matches" from one gate.** The structure compare passed while tables were drawn wrongly. Report all five gates and say what was not checked.
 - **"Identical" has a definition.** Say a rebuild is identical only when `identity.py` prints `IDENTICAL` (every count is 0), the render shows every page identical, and no text font is missing. With a missing font say "identical under substitute fonts". Otherwise give the counts it printed. The earlier gates passed on a rebuild whose pictures sat 0.125 inch to the right and whose caption numbers were no longer fields; the counts below are what found that.
 - **Numbers come from scripts.** Never compute a score or count with a hand-written one-liner. Use `verify.py` and `pagescore.py`.
@@ -42,7 +48,7 @@ Record each with `run.py phase <out> <id> done` (ids: `setup`, `fonts`, `coverag
 5. **verify-structure.** `verify.py --no-render`: structure, fidelity and identity gates.
 6. **verify-look.** `verify.py`: renders both files and scores every page. In `standard` and `deep`, a fresh subagent looks at `compare.png` and lists the visible differences.
 7. **fix.** Each difference is a finding. Fix it where `references/phases.md` says, add the check that would have caught it to `tests/run.sh`, and repeat phases 4 to 6.
-8. **report.** `run.py gates <out>`, then `run.py report <out>`. `report` refuses while a phase, gate or high or medium finding is open, writes `REPORT.md` from validated data and is the only command that completes a run.
+8. **report.** `run.py gates <out>`, then `run.py report <out>`, then `python3 <skill-dir>/scripts/report_html.py <out>`. `report` refuses while a phase, gate, font decision or high or medium finding is open, writes `REPORT.md` from validated data and is the only command that completes a run. `report_html.py` refuses a run that is not complete and writes the self-contained `report.html` (gates, identity counts, fonts, before and after pages with the differing pixels marked, build steps, findings). `run.py validate` fails a closed run without it, and any later change to the run removes the stale file.
 
 ## Editing doc.md
 - Keep `::: {custom-style="Name"}` blocks and `[text]{custom-style="Name"}` spans. The attribute maps to a Word style; a class like `{.Name}` does not.
@@ -54,11 +60,11 @@ Record each with `run.py phase <out> <id> done` (ids: `setup`, `fonts`, `coverag
 - Define LaTeX macros with `\newcommand` inside `doc.md`. A DOCX has no preamble.
 
 ## Fonts
-When `inventory.py --missing-fonts` lists a font, show a menu with AskUserQuestion, one question, these options:
-- Install the free look-alike (when one exists, such as `ttf-carlito` for Calibri and `ttf-caladea` for Cambria on Arch): print the install command for the user's package manager and let them run it.
-- Copy the font from the user's own Windows (partition, other computer or official ISO): ask for the path, check the files exist, never download fonts or point to third-party font sites.
-- Continue without it: run `reverse.sh` with `--allow-missing-fonts` and state in the report that renders use substitutes.
-Never download fonts yourself. Re-run `--missing-fonts` after the user installs.
+Run `python3 <skill-dir>/scripts/fonts.py suggest <file.docx>`. For each missing text font it names the closest installed stand-in and how it was chosen: a free twin with the same metrics where one exists (Carlito for Calibri, Caladea for Cambria, Liberation for Arial, Times New Roman and Courier New), otherwise the closest installed font by type (sans, serif or monospace). Then show one AskUserQuestion menu with these options, naming the stand-ins in the first:
+- Use the stand-ins for renders (recommended): `fonts.py apply <out> substitute "Font=Stand-in" ...`. It writes `fonts.conf`, which `verify.py` gives to both renders, and records the decision. The file keeps the real font names.
+- The user installs or copies the real fonts (a free look-alike with the install command for their package manager, or the files from their own Windows; ask for the path and check the files exist, never download fonts or point to third-party font sites): after they have, run `fonts.py apply <out> installed`.
+- Continue with the renderer's default fallback: `fonts.py apply <out> continue`, and the report says renders use substitutes.
+Never download fonts yourself. Run `fonts.py apply` before `reverse.sh`, and give `reverse.sh` `--allow-missing-fonts` unless the user installed the fonts. Stand-ins change line widths, so the page count under stand-ins can differ from Word's; the report says which were used.
 
 The rebuilt file names the same fonts as the original and embeds none, so whoever opens it needs them installed. The inventory says which are missing here and names an installable look-alike where one exists (Carlito for Calibri, Caladea for Cambria). Corbel and the other Windows and Office fonts have no free look-alike; say so, and ask the user to copy them into `~/.local/share/fonts/` if they want the layout checked here.
 
@@ -81,5 +87,8 @@ The rebuilt file names the same fonts as the original and embeds none, so whoeve
 
 ## What stays different
 Floating shapes keep their raw XML, so their size and place cannot be edited in `doc.md`, only the text inside a box can. A LibreOffice render can also differ from Word for reasons not in the file: it does not resolve theme fonts, so default text and text with an explicit font name can fall back to different fonts. Name what you saw and do not call the result identical unless the render shows it with the real fonts installed.
+
+## The model
+`specs/pipeline.tla` is a TLA+ model of `run.py`, checked by `sh scripts/tla-check.sh` with this skill's gates (`scripts/gates-required.json`). It checks that a run is complete only with every phase done, every required gate recorded (identity included), no open finding and, when fonts are missing, a recorded font decision, and that `report.html` never outlives the closed run it describes. Change `run.py` and the model together.
 
 Read `references/notes.md` for how each part is restored and why. Run `sh tests/run.sh` after any change to the scripts.

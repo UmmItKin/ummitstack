@@ -73,6 +73,12 @@ A table of contents is a content control holding a field. Pandoc reads its entri
 - The rebuild names the same fonts, because the styles and the theme come from the original. Nothing is embedded.
 - LibreOffice does not resolve theme font references. Tested: text that only had the theme font fell back to a CJK font, while text with an explicit font name fell back to a different one, so cell headers and line spacing looked different in the render although the XML was the same. Judge the look with the real fonts installed.
 
+## Where things live
+
+- `~/.docx-reverse/engine/` holds `build.lua` and `postprocess.py`, copied there by `reverse.sh` whenever they differ from the skill's. `build.sh` calls them, so updating the skill updates every run folder's next build.
+- `~/.docx-reverse/runs/<name>/` holds one run: `doc.md`, `reference.docx` (the template), the data files the helpers read (`table-*.txt`, `empty-paragraphs.txt`, `raw-inlines.json`, `breaks.txt`, `toc.xml`, `shapes/`), `rebuilt.docx`, the gates, `REPORT.md` and `report.html`.
+- `DOCX_REVERSE_HOME` replaces `~/.docx-reverse`; the tests use it so they never touch the real one.
+
 ## What the identity count found that the other gates missed
 
 Found by running `identity.py` on a real report and then the render. Each was invisible to the structure and fidelity gates, and each is now fixed and covered in `tests/run.sh`.

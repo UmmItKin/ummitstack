@@ -9,8 +9,8 @@ sys.path.insert(0, HERE)
 import inventory
 
 
-def run(*args):
-    r = subprocess.run(args, capture_output=True, text=True)
+def run(*args, env=None):
+    r = subprocess.run(args, capture_output=True, text=True, env=env)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -52,7 +52,9 @@ def main():
         while os.path.exists(os.path.join(out, f"verify-{n}")):
             n += 1
         d = os.path.join(out, f"verify-{n}")
-        code, text = run("sh", os.path.join(HERE, "render.sh"), orig, rebuilt, d, "1", "2")
+        conf = os.path.abspath(os.path.join(out, "fonts.conf"))  # the stand-ins the user chose for missing fonts, used by both renders
+        env = {**os.environ, "FONTCONFIG_FILE": conf} if os.path.exists(conf) else None
+        code, text = run("sh", os.path.join(HERE, "render.sh"), orig, rebuilt, d, "1", "2", env=env)
         if code == 0:
             code, text = run(sys.executable, os.path.join(HERE, "pagescore.py"), os.path.join(d, "o", "original.pdf"), os.path.join(d, "r", "rebuilt.pdf"), os.path.join(d, "score"))
             s = json.loads(text.splitlines()[-1])
@@ -60,7 +62,7 @@ def main():
             look = {"result": "pass" if same else "fail", "scores": s, "folder": f"verify-{n}",
                     "detail": f"pages {s['pages_original']} and {s['pages_rebuilt']}, identical {s['identical']}, mean {s['mean']}, median {s['median']}, worst {s['worst']} (pages {s['worst_pages']})"}
             if missing:
-                look["detail"] += "; rendered with substitute fonts"
+                look["detail"] += "; rendered with stand-in fonts" if env else "; rendered with substitute fonts"
         else:
             look = {"result": "fail", "detail": "render failed: " + (text.strip().splitlines() or ["no output"])[-1]}
     gates["look"] = look
