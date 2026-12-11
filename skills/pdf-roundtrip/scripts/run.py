@@ -14,6 +14,8 @@
 import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import layout  # where each file of a run folder lives; each skill has its own layout.py
 PHASES = [(p["id"], p["artifacts"]) for p in json.load(open(os.path.join(HERE, "phases.json"), encoding="utf-8"))]
 STATES = {"pending", "done", "skipped", "blocked", "failed"}
 BUDGET = {"quick": 0, "standard": 2, "deep": 6}
@@ -29,18 +31,20 @@ def fonts_undecided(run):
 def drop_html(out):
     """report.html describes one closed run; any change after closing makes it stale, so it goes."""
     try:
-        os.remove(os.path.join(out, "report.html"))
+        os.remove(layout.at(out, "report.html"))
     except FileNotFoundError:
         pass
 
 
 def load(out, name, default):
-    p = os.path.join(out, name)
+    p = layout.at(out, name)
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else default
 
 
 def save(out, name, data):
-    with open(os.path.join(out, name), "w", encoding="utf-8") as f:
+    p = layout.at(out, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write("\n")
 
@@ -69,7 +73,7 @@ def validate(out, skip_artifacts=()):
             errs.append(f"phase {pid}: {p['state']} needs a note")
         if p["state"] == "done":
             for a in ([] if pid in skip_artifacts else artifacts):
-                if not os.path.exists(os.path.join(out, a)):
+                if not os.path.exists(layout.at(out, a)):
                     errs.append(f"phase {pid}: done but {a} does not exist")
             if seen_open:
                 errs.append(f"phase {pid}: done after an earlier phase that is not done or skipped")
@@ -115,6 +119,7 @@ def main():
         if "--input" not in opts or profile not in BUDGET:
             sys.exit(__doc__)
         os.makedirs(out, exist_ok=True)
+        layout.make_dirs(out)
         save(out, "run.json", {"input": os.path.basename(opts["--input"]), "profile": profile, "budget": int(opts.get("--budget", BUDGET[profile])),
                                "agents_used": 0, "rounds": 0, "run_status": "in_progress", "incomplete_reason": None, "gates": {},
                                "phases": [{"id": p, "state": "pending", "note": ""} for p, _ in PHASES]})
@@ -132,7 +137,7 @@ def main():
         spec = dict(PHASES)
         if a[2] not in spec or a[3] not in STATES:
             sys.exit(f"error: phase must be one of {[p for p, _ in PHASES]} and state one of {sorted(STATES)}")
-        missing = [x for x in spec[a[2]] if not os.path.exists(os.path.join(out, x))] if a[3] == "done" and a[2] != "report" else []
+        missing = [x for x in spec[a[2]] if not os.path.exists(layout.at(out, x))] if a[3] == "done" and a[2] != "report" else []
         if missing:
             sys.exit(f"error: phase {a[2]} cannot be done yet, missing {', '.join(missing)}")
         if a[3] in ("skipped", "blocked", "failed") and not " ".join(a[4:]):
@@ -145,7 +150,7 @@ def main():
                     run["rounds"] += 1
         save(out, "run.json", run)
     elif cmd == "gates":
-        if not os.path.exists(os.path.join(out, "gates.json")):
+        if not os.path.exists(layout.at(out, "gates.json")):
             sys.exit("error: gates.json is missing; run verify.py first")
         run["gates"] = load(out, "gates.json", {})
         save(out, "run.json", run)
@@ -170,7 +175,7 @@ def main():
         run["run_status"], run["incomplete_reason"] = "incomplete", " ".join(a[2:])
         save(out, "run.json", run)
         write_report(out, run, findings)
-        print(f"run stopped as incomplete: {run['incomplete_reason']}; wrote {out}/REPORT.md")
+        print(f"run stopped as incomplete: {run['incomplete_reason']}; wrote {layout.at(out, 'REPORT.md')}")
     elif cmd == "agents" and len(a) == 3:
         run["agents_used"] = int(a[2])
         save(out, "run.json", run)
@@ -198,7 +203,7 @@ def main():
         run["run_status"] = "complete"
         save(out, "run.json", run)
         write_report(out, run, findings)
-        print(f"complete: wrote {out}/REPORT.md")
+        print(f"complete: wrote {layout.at(out, 'REPORT.md')}")
     else:
         sys.exit(__doc__)
 
@@ -215,7 +220,8 @@ def write_report(out, run, findings):
         lines.append(f"- font decision: {run['font_decision']['choice']}" + (f", {run['font_decision']['note']}" if run["font_decision"].get("note") else ""))
     lines += ["", "## Findings", ""]
     lines += [f"- {f['id']} {f['severity']} {f['area']}: {f['evidence']} [{f['state']}{': ' + f['reason'] if f['reason'] else ''}]" for f in findings] or ["none"]
-    open(os.path.join(out, "REPORT.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    os.makedirs(os.path.dirname(layout.at(out, "REPORT.md")), exist_ok=True)
+    open(layout.at(out, "REPORT.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

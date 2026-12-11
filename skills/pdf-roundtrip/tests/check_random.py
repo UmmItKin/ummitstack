@@ -4,6 +4,22 @@
 import json, os, random, subprocess, sys
 
 scripts, temp = sys.argv[1], sys.argv[2]
+sys.path.insert(0, scripts)
+import layout
+
+
+def P(d, name):
+    """The path of a logical file in a run folder (see scripts/layout.py)."""
+    return layout.at(d, name)
+
+
+def touch(d, name):
+    """Create an artifact of a fake run where a real run would put it; the root files get the root extension."""
+    p = os.path.join(d, "x" + layout.ROOT[name]) if name in layout.ROOT else layout.at(d, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").write("x")
+
+
 PHASES = json.load(open(os.path.join(scripts, "phases.json")))
 IDS = [p["id"] for p in PHASES]
 random.seed(7)
@@ -49,7 +65,7 @@ for n in range(60):
             if random.random() < 0.7:
                 for a in next(p for p in PHASES if p["id"] == ph)["artifacts"]:
                     if a != "run.json":
-                        open(f"{d}/{a}", "w").write("x")
+                        touch(d, a)
             run("phase", d, ph, random.choice(["done", "done", "pending", "skipped", "failed"]), random.choice(["", "why"]))
         elif pick < 0.6:
             run("finding", d, "add", "verify-look", random.choice(["high", "med", "low"]), "area", "evidence")
@@ -58,16 +74,16 @@ for n in range(60):
         elif pick < 0.8:
             run("agents", d, str(random.randint(0, 3)))
         elif pick < 0.9:
-            data = json.load(open(f"{d}/run.json"))
+            data = json.load(open(P(d, "run.json")))
             data["run_status"] = "complete"
             data["gates"] = {g: {"result": "pass"} for g in random.sample(["fonts", "structure", "fidelity", "look"], random.randint(2, 4))}
-            json.dump(data, open(f"{d}/run.json", "w"))
+            json.dump(data, open(P(d, "run.json"), "w"))
         else:
-            data = json.load(open(f"{d}/run.json"))
+            data = json.load(open(P(d, "run.json")))
             data["rounds"] = random.randint(0, 4)
-            json.dump(data, open(f"{d}/run.json", "w"))
-    data = json.load(open(f"{d}/run.json"))
-    findings = json.load(open(f"{d}/findings.json"))
+            json.dump(data, open(P(d, "run.json"), "w"))
+    data = json.load(open(P(d, "run.json")))
+    findings = json.load(open(P(d, "findings.json")))
     if (run("validate", d).returncode == 0) != model_ok(data, findings, d):
         bad += 1
 print(("PASS" if bad == 0 else "FAIL") + f" run.py validate agrees with the independent rules on 60 random runs ({bad} disagreements)")

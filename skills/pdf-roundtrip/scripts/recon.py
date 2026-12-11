@@ -3,6 +3,7 @@
 Exit 2: no text layer. Exit 1: encrypted. Exit 0: it can be reversed.
 """
 import json, os, sys
+import layout as lay
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import graphics
 import pdfinfo
@@ -18,7 +19,8 @@ def main():
            "line_shapes": sum(len(s) for s, _ in shapes), "unsupported_curves_or_pictures": sum(u for _, u in shapes),
            "fonts": f["fonts"]}
     os.makedirs(out, exist_ok=True)
-    json.dump(rec, open(os.path.join(out, "recon.json"), "w"), indent=1)
+    os.makedirs(os.path.dirname(lay.at(out, "recon.json")), exist_ok=True)
+    json.dump(rec, open(lay.at(out, "recon.json"), "w"), indent=1)
     notes = [f"{rec[k]} {label}" for k, label in (("links", "links"), ("unsupported_curves_or_pictures", "curves or pictures")) if rec[k]] + (["form fields"] if rec["form"] else [])
     print(f"{rec['pages']} pages, {rec['line_shapes']} line shapes; not kept: {', '.join(notes) or 'nothing'}")
     for font in rec["fonts"]:

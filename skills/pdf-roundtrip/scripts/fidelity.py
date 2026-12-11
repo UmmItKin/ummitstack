@@ -36,8 +36,8 @@ def compare(a, b, tol=3.0, width_tol=None, accept_unsupported=False):
                 if key != "size" and o[key] == r[key]:
                     continue
                 out.append((key, f'original {o[key]}, rebuilt {r[key]} e.g. "{sample}"', where))
-            if abs(o["left"] - r["left"]) > tol or abs(o["base"] - r["base"]) > tol:
-                out.append(("position", f'off by {o["left"] - r["left"]:.1f}, {o["base"] - r["base"]:.1f} pt (baseline) e.g. "{sample}"', where))
+            if abs(core(o)[1] - core(r)[1]) > tol or abs(o["base"] - r["base"]) > tol:
+                out.append(("position", f'off by {core(o)[1] - core(r)[1]:.1f}, {o["base"] - r["base"]:.1f} pt (baseline) e.g. "{sample}"', where))
             spaces = len(o["text"]) - len(o["text"].strip())
             if spaces <= 2 and abs(core(o)[2] - core(r)[2]) > width_tol + spaces * 0.2 * o["size"]:
                 out.append(("width", f'original {core(o)[2]:.1f}, rebuilt {core(r)[2]:.1f} e.g. "{sample}"', where))
