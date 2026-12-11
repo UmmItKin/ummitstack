@@ -2,8 +2,9 @@
 """Usage: coverage.py original.docx [out-dir] [--accept unit,unit]
 Exit 1 when an unhandled unit is present and not accepted.
 """
-import json, re, sys, zipfile
+import json, os, re, sys, zipfile
 from collections import Counter
+import layout as lay
 from extract_parts import SHAPE_RE
 
 STATE = {
@@ -61,7 +62,7 @@ def ledger(path):
         out.append({"unit": f"{ctx}/{tag}", "count": n, "state": state})
     kept = len(re.findall(SHAPE_RE, doc, re.S))
     if kept:
-        out.append({"unit": "floating shapes and their text boxes (raw XML, box text in doc.md)", "count": kept, "state": "carried"})
+        out.append({"unit": "floating shapes and their text boxes (raw XML, box text in the .md)", "count": kept, "state": "carried"})
     rest = re.sub(SHAPE_RE, "", doc, flags=re.S)
     for name, pattern, state in STRUCTURE:
         n = len(re.findall(pattern, rest, re.S))
@@ -89,7 +90,8 @@ def main():
         if r["state"] == "unhandled":
             r["accepted"] = r["unit"] in accept
     if len(args) == 2:
-        with open(f"{args[1]}/coverage.json", "w", encoding="utf-8") as f:
+        os.makedirs(os.path.dirname(lay.at(args[1], "coverage.json")), exist_ok=True)
+        with open(lay.at(args[1], "coverage.json"), "w", encoding="utf-8") as f:
             json.dump(rows, f, indent=1)
     counts = Counter(r["state"] for r in rows)
     print("units:", ", ".join(f"{counts[s]} {s}" for s in ("carried", "native", "ignorable", "unhandled")))

@@ -1,5 +1,5 @@
 local widths = {}
-local f = io.open("table-widths.txt")
+local f = io.open("data/table-widths.txt")
 if f then
   for line in f:lines() do
     local row, sum = {}, 0
@@ -13,7 +13,7 @@ if f then
 end
 
 local table_styles = {}
-local sf = io.open("table-styles.txt")
+local sf = io.open("data/table-styles.txt")
 if sf then
   for line in sf:lines() do
     table_styles[#table_styles + 1] = line
@@ -22,7 +22,7 @@ if sf then
 end
 
 local empties = {}
-local ef = io.open("empty-paragraphs.txt")
+local ef = io.open("data/empty-paragraphs.txt")
 if ef then
   for line in ef:lines() do
     empties[#empties + 1] = line
@@ -32,7 +32,7 @@ end
 
 -- the run properties of each line break in the original, in order; used only when the number of breaks has not changed
 local break_props = {}
-local bf = io.open("breaks.txt")
+local bf = io.open("data/breaks.txt")
 if bf then
   for line in bf:lines() do
     break_props[#break_props + 1] = line
@@ -87,7 +87,7 @@ local function toc(el)
     end
   end
   if el.format == "html" and el.text:match("^%s*<!%-%-%s*TOC%s*%-%->%s*$") then
-    local t = io.open("toc.xml")
+    local t = io.open("template/toc.xml")
     if t then
       local xml = t:read("a")
       t:close()

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Usage: postprocess.py reference.docx rebuilt.docx [table-widths.txt]
+"""Usage: postprocess.py template/reference.docx <name>.docx [data/table-widths.txt]
+Run from the run folder, whose root holds the rebuilt file: the data it reads is in data/ and template/ beside it.
 """
 import difflib, hashlib, html, json, os, posixpath, re, sys, zipfile
 
@@ -184,7 +185,7 @@ def restore_shapes(s, original, folder):
         return s
 
     def shape(m):
-        x = open(os.path.join(folder, "shapes", m.group(1) + ".xml"), encoding="utf-8").read()
+        x = open(os.path.join(folder, "template", "shapes", m.group(1) + ".xml"), encoding="utf-8").read()
         x = re.sub(r'(<wp:docPr\b[^>]*?\bid=")\d+', lambda d: d.group(1) + str(90000 + int(m.group(1)) * 10), x)
         x = re.sub(r'(<v:shape\b[^>]*?\bo:spid=")[^"]*', lambda d: d.group(1) + "_x0000_s" + str(9000 + int(m.group(1))), x)
         if m.group(1) in boxes:
@@ -263,7 +264,7 @@ def restore_drawings(s, original, ref_zip, built_zip):
 
 def restore_raw_inlines(s, folder):
     """Put back the bookmarks and SEQ fields cut out by extract_parts.py. A bookmark Pandoc wrote itself is dropped unless a link needs it, and the rest get ids that cannot clash."""
-    path = os.path.join(folder, "raw-inlines.json")
+    path = os.path.join(folder, "data", "raw-inlines.json")
     if not os.path.exists(path):
         return s
     items = json.load(open(path, encoding="utf-8"))
@@ -309,9 +310,9 @@ def main():
     widths = []
     if len(sys.argv) == 4 and os.path.exists(sys.argv[3]):
         widths = [[int(n) for n in line.split()] for line in open(sys.argv[3], encoding="utf-8") if line.strip()]
-    cells_path = os.path.join(os.path.dirname(os.path.abspath(out)), "table-cells.txt")
+    cells_path = os.path.join(os.path.dirname(os.path.abspath(out)), "data", "table-cells.txt")
     cells = read_cells(cells_path) if os.path.exists(cells_path) else []
-    props_path = os.path.join(os.path.dirname(os.path.abspath(out)), "table-props.json")
+    props_path = os.path.join(os.path.dirname(os.path.abspath(out)), "data", "table-props.json")
     props = json.load(open(props_path, encoding="utf-8")) if os.path.exists(props_path) else []
     bg = background(ref)
     tmp = out + ".tmp"
@@ -343,7 +344,7 @@ def main():
                 elif widths:
                     print(f"postprocess.py: {len(tables)} tables but {len(widths)} widths listed; table widths not applied", file=sys.stderr)
                 original = zipfile.ZipFile(ref).read("word/document.xml").decode("utf-8")
-                flat = os.path.join(os.path.dirname(os.path.abspath(out)), "original-flat.xml")
+                flat = os.path.join(os.path.dirname(os.path.abspath(out)), "data", "original-flat.xml")
                 s = restore_raw_inlines(s, os.path.dirname(os.path.abspath(out)))
                 s = transfer_paragraph_formats(open(flat, encoding="utf-8").read() if os.path.exists(flat) else original, s)
                 s = restore_drawings(s, original, zref, zin)

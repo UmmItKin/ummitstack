@@ -7,6 +7,14 @@ import json, os, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import inventory
+import layout as lay
+
+
+def gate_detail(lines, err=""):
+    """The overall percentage and the verdict of identity.py, as one line."""
+    pct = next((l.split()[1] for l in lines if l.startswith("overall")), "")
+    verdict = next((l.split(None, 1)[1] for l in lines if l.startswith("verdict")), "")
+    return f"{pct} the same; {verdict}" if verdict else (err.strip()[:200] or "no output")
 
 
 def run(*args, env=None):
@@ -21,7 +29,7 @@ def main():
     if len(args) != 2:
         sys.exit(__doc__)
     orig, out = args
-    rebuilt = os.path.join(out, "rebuilt.docx")
+    rebuilt = lay.at(out, "rebuilt.docx")
     gates = {}
 
     fonts = inventory.summarise(orig)["fonts"]
@@ -44,15 +52,15 @@ def main():
 
     code, text = run(sys.executable, os.path.join(HERE, "identity.py"), orig, rebuilt)
     lines = text.splitlines()
-    gates["identity"] = {"result": "pass" if code == 0 else "fail", "detail": lines[-1] if lines else "no output", "lines": [l for l in lines if not l.startswith("verdict")]}
+    gates["identity"] = {"result": "pass" if code == 0 else "fail", "detail": gate_detail(lines, text), "lines": [l for l in lines if not l.startswith("verdict")]}
 
     look = {"result": "not verified", "detail": "no renderer or --no-render"}
     if render and all(shutil.which(t) for t in ("soffice", "pdftoppm", "magick")):
         n = 1
-        while os.path.exists(os.path.join(out, f"verify-{n}")):
+        while os.path.exists(lay.at(out, f"verify-{n}")):
             n += 1
-        d = os.path.join(out, f"verify-{n}")
-        conf = os.path.abspath(os.path.join(out, "fonts.conf"))  # the stand-ins the user chose for missing fonts, used by both renders
+        d = lay.at(out, f"verify-{n}")
+        conf = os.path.abspath(lay.at(out, "fonts.conf"))  # the stand-ins the user chose for missing fonts, used by both renders
         env = {**os.environ, "FONTCONFIG_FILE": conf} if os.path.exists(conf) else None
         code, text = run("sh", os.path.join(HERE, "render.sh"), orig, rebuilt, d, "1", "2", env=env)
         if code == 0:
@@ -61,13 +69,18 @@ def main():
             same = s["pages_original"] == s["pages_rebuilt"]
             look = {"result": "pass" if same else "fail", "scores": s, "folder": f"verify-{n}",
                     "detail": f"pages {s['pages_original']} and {s['pages_rebuilt']}, identical {s['identical']}, mean {s['mean']}, median {s['median']}, worst {s['worst']} (pages {s['worst_pages']})"}
+            px = subprocess.run([sys.executable, os.path.join(HERE, "pixels.py"), os.path.join(d, "o", "original.pdf"), os.path.join(d, "r", "rebuilt.pdf")], capture_output=True, text=True)
+            if px.returncode == 0:
+                look["pixels"] = json.loads(px.stdout.splitlines()[-1])
+                look["detail"] += f"; {look['pixels']['visible_pct']:.2f}% of inked pixels the same (strict {look['pixels']['strict_pct']:.2f}%)"
             if missing:
                 look["detail"] += "; rendered with stand-in fonts" if env else "; rendered with substitute fonts"
         else:
             look = {"result": "fail", "detail": "render failed: " + (text.strip().splitlines() or ["no output"])[-1]}
     gates["look"] = look
 
-    with open(os.path.join(out, "gates.json"), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(lay.at(out, "gates.json")), exist_ok=True)
+    with open(lay.at(out, "gates.json"), "w", encoding="utf-8") as f:
         json.dump(gates, f, indent=1)
     for k, v in gates.items():
         print(f"{k:10s} {v['result']:12s} {v.get('detail', '')}")

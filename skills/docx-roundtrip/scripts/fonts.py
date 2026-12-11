@@ -4,13 +4,14 @@
       Print JSON: the fonts the text uses that are not installed, each with the closest installed stand-in and how it was chosen.
   fonts.py apply OUT-DIR CHOICE [FONT=STAND-IN ...]
       CHOICE is substitute (renders use the stand-ins), installed (the user installed the real fonts) or continue (renders use the default fallback).
-      Writes OUT-DIR/fonts.json and, for substitute, OUT-DIR/fonts.conf (read only by render.sh; the file keeps the real font names), and records the decision with run.py.
+      Writes OUT-DIR/check/fonts.json and, for substitute, OUT-DIR/check/fonts.conf (read only by render.sh; the file keeps the real font names), and records the decision with run.py.
 """
 import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import inventory
+import layout as lay
 
 TWINS = {"Calibri": "Carlito", "Cambria": "Caladea", "Arial": "Liberation Sans", "Times New Roman": "Liberation Serif",
          "Courier New": "Liberation Mono", "Helvetica": "Liberation Sans", "Consolas": "Inconsolata"}
@@ -61,8 +62,9 @@ def main():
             bad = [b for _, b in pairs if not inventory.font_available(b)]
             if not pairs or bad:
                 sys.exit("error: substitute needs FONT=STAND-IN pairs, and every stand-in must be installed" + (f" (not installed: {', '.join(bad)})" if bad else ""))
-            open(os.path.join(out, "fonts.conf"), "w", encoding="utf-8").write(conf(pairs))
-        json.dump({"choice": choice, "stand_ins": {x: y for x, y in pairs}}, open(os.path.join(out, "fonts.json"), "w", encoding="utf-8"), indent=1)
+            os.makedirs(os.path.dirname(lay.at(out, "fonts.conf")), exist_ok=True)
+            open(lay.at(out, "fonts.conf"), "w", encoding="utf-8").write(conf(pairs))
+        json.dump({"choice": choice, "stand_ins": {x: y for x, y in pairs}}, open(lay.at(out, "fonts.json"), "w", encoding="utf-8"), indent=1)
         note = ", ".join(f"{x} for {y}" for y, x in pairs)
         subprocess.run([sys.executable, os.path.join(HERE, "run.py"), "font", out, choice, note], check=True)
     else:

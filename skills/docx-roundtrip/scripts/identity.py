@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Usage: identity.py original.docx rebuilt.docx [--json out.json]
-Strict numeric comparison. Prints one line per category with the number of differences and
-exits 0 only when every count is 0 (IDENTICAL). It never normalises whitespace.
+Strict numeric comparison. Prints one line per category with the number of differences, the share of each category that matches, and an overall
+percentage, and exits 0 only when every count is 0 (IDENTICAL). It never normalises whitespace. The percentage of a category is the share of its units that
+match (paragraphs, characters, cells, pictures and so on); the overall one is the mean over the categories that have something to compare. A percentage
+reads 100.00 only when its count is 0 and is capped at 99.99 otherwise, so a rounded figure never hides a difference.
 Text and formatting are compared per character and per effective value, so direct formatting
 moved into a style still matches, and a lost line break or space does not.
 """
-import difflib, hashlib, json, posixpath, sys, zipfile
+import difflib, hashlib, json, math, posixpath, sys, zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 
@@ -462,6 +464,13 @@ def table_diff(a, b):
     return out
 
 
+def percent(diff, units):
+    """The share of units that match. 100.00 only when nothing differs; 99.99 at most otherwise."""
+    if units <= 0 or diff <= 0:
+        return 100.0
+    return min(99.99, math.floor(max(0.0, 1 - diff / units) * 10000) / 100)
+
+
 def main():
     args = sys.argv[1:]
     out_json = None
@@ -473,6 +482,8 @@ def main():
         sys.exit(__doc__)
     a, b = Package(args[0]), Package(args[1])
     pa, pb = paragraphs(a), paragraphs(b)
+    chars_total = sum(len(p[0]) for p in pa)
+    paras_total = len(pa)
     cmp = compare(pa, pb)
     tdiff = table_diff(tables(a), tables(b))
     sa, sb = sections(a), sections(b)
@@ -486,8 +497,8 @@ def main():
     mb, hb = links(b)
     mark_diff = sum((Counter(ma) - Counter(mb)).values()) + sum((Counter(mb) - Counter(ma)).values())
     link_diff = sum(max(i2 - i1, j2 - j1) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ha, hb, autojunk=False).get_opcodes() if op != "equal")
-    pa, pb_ = properties(a), properties(b)
-    prop_diff = sum(1 for k in set(pa) | set(pb_) if pa.get(k) != pb_.get(k))
+    pa_props, pb_props = properties(a), properties(b)
+    prop_diff = sum(1 for k in set(pa_props) | set(pb_props) if pa_props.get(k) != pb_props.get(k))
     counts = {
         "text": cmp["text"]["removed"] + cmp["text"]["added"] + cmp["text"]["changed"],
         "character format": cmp["character format"]["characters"],
@@ -511,15 +522,37 @@ def main():
         f"fields     {len(fa)} vs {len(fb)}: {field_diff} differ",
         f"bookmarks  {len(ma)} vs {len(mb)}: {mark_diff} differ",
         f"hyperlinks {len(ha)} vs {len(hb)}: {link_diff} differ",
-        f"properties {prop_diff} differ" + (f" ({', '.join(sorted(k for k in set(pa) | set(pb_) if pa.get(k) != pb_.get(k)))})" if prop_diff else ""),
+        f"properties {prop_diff} differ" + (f" ({', '.join(sorted(k for k in set(pa_props) | set(pb_props) if pa_props.get(k) != pb_props.get(k)))})" if prop_diff else ""),
         f"parts      {len(missing)} missing from the rebuild" + (f": {', '.join(missing[:6])}" if missing else ""),
     ]
+    ta_ = tables(a)
+    units = {
+        "text": max(cmp["text"]["original"], cmp["text"]["rebuilt"]),
+        "character format": chars_total,
+        "paragraph format": paras_total,
+        "tables": len(ta_) + sum(len(t["rows"]) + sum(len(r["cells"]) for r in t["rows"]) for t in ta_),
+        "sections": max(len(sa), len(sb)),
+        "images": max(len(ia), len(ib)),
+        "fields": max(len(fa), len(fb)),
+        "bookmarks": max(len(ma), len(mb)),
+        "hyperlinks": max(len(ha), len(hb)),
+        "properties": len(set(pa_props) | set(pb_props)),
+        "parts": len([n for n in a.names if not n.startswith(PKG_SKIP)]),
+    }
+    diffs = dict(counts)
+    diffs["tables"] = tdiff["differing_tables"] + tdiff["differing_rows"] + tdiff["differing_cells"]
+    pct = {c: percent(diffs[c], units[c]) for c in counts if units[c] > 0}
+    overall = round(sum(pct.values()) / len(pct), 2) if pct else 100.0
     total = sum(counts.values())
+    if total and overall >= 100.0:
+        overall = 99.99
     verdict = "IDENTICAL" if total == 0 else f"NOT IDENTICAL ({total} differences)"
+    lines.append("same       " + ", ".join(f"{c} {v:.2f}%" for c, v in pct.items()))
+    lines.append(f"overall    {overall:.2f}% the same (the mean of {len(pct)} categories; 100.00% only when every count is 0)")
     lines.append(f"verdict    {verdict}")
     print("\n".join(lines))
     if out_json:
-        json.dump({"counts": counts, "verdict": verdict, "text": cmp["text"], "tables": tdiff, "missing_parts": missing},
+        json.dump({"counts": counts, "percent": pct, "overall": overall, "verdict": verdict, "text": cmp["text"], "tables": tdiff, "missing_parts": missing},
                   open(out_json, "w", encoding="utf-8"), indent=1, default=str)
     sys.exit(0 if total == 0 else 1)
 

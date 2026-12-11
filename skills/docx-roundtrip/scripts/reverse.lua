@@ -4,7 +4,7 @@ local managed = {
   ["Footnote Text"] = true, ["Block Text"] = true,
 }
 
-local has_toc = io.open("toc.xml") ~= nil
+local has_toc = io.open("template/toc.xml") ~= nil
 local seen_toc = false
 
 function Div(el)

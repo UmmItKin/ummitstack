@@ -28,7 +28,7 @@ A table of contents is a content control holding a field. Pandoc reads its entri
 ## Tables
 
 - Column widths follow the number of dashes in the separator line of a multiline or grid table, not the original widths. Tested.
-- Mixed table markup (grid and multiline) makes editing the dashes by hand impractical. `extract_parts.py` saves the original widths to `table-widths.txt`, `build.lua` sets the relative widths from it, and `postprocess.py` writes the exact table, column and cell widths. Both apply by table order, and both refuse to apply if the number of tables changed.
+- Mixed table markup (grid and multiline) makes editing the dashes by hand impractical. `extract_parts.py` saves the original widths to `data/table-widths.txt`, `build.lua` sets the relative widths from it, and `postprocess.py` writes the exact table, column and cell widths. Both apply by table order, and both refuse to apply if the number of tables changed.
 - Pandoc writes table cells without a width. The exact widths fix the proportions; the compare checks only the proportions.
 
 ## Empty paragraphs, tabs and direct formatting
@@ -45,10 +45,10 @@ A table of contents is a content control holding a field. Pandoc reads its entri
 
 ## Floating shapes and text boxes
 
-- A floating shape (`mc:AlternateContent`) leaves as raw XML in `shapes/N.xml`, with `<w:r><!--SHAPE N--></w:r>` in `doc.md`, and `postprocess.py` puts it back with fresh drawing ids.
-- A text box inside such a shape keeps its text editable. `extract_parts.py` moves the paragraphs of the `mc:Choice` copy to just after the anchoring paragraph, between `<!-- TEXTBOX N -->` and `<!-- /TEXTBOX N -->` in `doc.md`. `postprocess.py` cuts them out again and fills every `w:txbxContent` copy of the shape (Choice and the VML Fallback) with them, giving each copy its own picture ids. Tested on a document with 18 text boxes: 36 copies back, text, `textDirection` and pictures added in `doc.md` inside both.
+- A floating shape (`mc:AlternateContent`) leaves as raw XML in `template/shapes/N.xml`, with `<w:r><!--SHAPE N--></w:r>` in the `.md`, and `postprocess.py` puts it back with fresh drawing ids.
+- A text box inside such a shape keeps its text editable. `extract_parts.py` moves the paragraphs of the `mc:Choice` copy to just after the anchoring paragraph, between `<!-- TEXTBOX N -->` and `<!-- /TEXTBOX N -->` in the `.md`. `postprocess.py` cuts them out again and fills every `w:txbxContent` copy of the shape (Choice and the VML Fallback) with them, giving each copy its own picture ids. Tested on a document with 18 text boxes: 36 copies back, text, `textDirection` and pictures added in `doc.md` inside both.
 - Edit only between the markers. A picture added there sits inside the box; give it `{width=...}`, because the box has a fixed size and clips what does not fit.
-- `original-flat.xml` is the original with the boxes moved the same way, so the format transfer can match box paragraphs, and an anchoring paragraph matches by its `SHPMKnSHPMK` text.
+- `data/original-flat.xml` is the original with the boxes moved the same way, so the format transfer can match box paragraphs, and an anchoring paragraph matches by its `SHPMKnSHPMK` text.
 - A shape inside another shape's text box, and a VML-only text box with no `mc:AlternateContent`, are still unhandled.
 
 ## Math
@@ -75,9 +75,9 @@ A table of contents is a content control holding a field. Pandoc reads its entri
 
 ## Where things live
 
-- `~/.docx-reverse/engine/` holds `build.lua` and `postprocess.py`, copied there by `reverse.sh` whenever they differ from the skill's. `build.sh` calls them, so updating the skill updates every run folder's next build.
-- `~/.docx-reverse/runs/<name>/` holds one run: `doc.md`, `reference.docx` (the template), the data files the helpers read (`table-*.txt`, `empty-paragraphs.txt`, `raw-inlines.json`, `breaks.txt`, `toc.xml`, `shapes/`), `rebuilt.docx`, the gates, `REPORT.md` and `report.html`.
-- `DOCX_REVERSE_HOME` replaces `~/.docx-reverse`; the tests use it so they never touch the real one.
+- `~/.docx-roundtrip/engine/` holds `build.lua` and `postprocess.py`, copied there by `reverse.sh` whenever they differ from the skill's. `build.sh` calls them, so updating the skill updates every run folder's next build.
+- `~/.docx-roundtrip/runs/<name>/` holds one run. Its root has only `<name>.md`, `build.sh` and `<name>.docx`; the rest is in `template/` (reference.docx, toc.xml, extra-styles.xml, media, shapes), `data/` (the files the helpers read: `table-*.txt`, `empty-paragraphs.txt`, `raw-inlines.json`, `breaks.txt`, `original-flat.xml`), `check/` (gates, coverage, inventory, font decision, run state) and `report/` (`REPORT.md`, `report.html`). `scripts/layout.py` is the one table of these paths.
+- `DOCX_ROUNDTRIP_HOME` replaces `~/.docx-roundtrip`; the tests use it so they never touch the real one.
 
 ## What the identity count found that the other gates missed
 
@@ -98,7 +98,7 @@ Found by running `identity.py` on a real report and then the render. Each was in
 
 ## Paths
 
-Keep `--reference-doc` and image paths relative to the out-dir, and run `build.sh`, which changes into its own directory first, so the build works from anywhere.
+Keep `--reference-doc` and image paths relative to the run folder, and run `build.sh`, which changes into the run folder first, so the build works from anywhere. Pictures extracted from the original sit in `template/media`, so the `.md` points at `template/media/...`.
 
 ## Paragraph format transfer and fidelity
 

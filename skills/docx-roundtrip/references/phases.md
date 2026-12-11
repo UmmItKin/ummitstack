@@ -4,17 +4,19 @@ The workflow is a pipeline of nine phases. Each phase has a command, an artifact
 condition that stops it. `scripts/run.py` records the state and refuses to call a run complete without the proof.
 The scripts do the mechanical work. A subagent only looks, never edits.
 
+Artifact names in this table are logical; `scripts/layout.py` maps each to its folder (`check/`, `template/`, `data/`, `report/`). The root of the run folder holds only `<name>.md` and `<name>.docx`.
+
 | # | Phase | Command | Artifact | Stop and ask when |
 |---|---|---|---|---|
 | 0 | setup | `python3 <skill-dir>/scripts/run.py init <out> --input <file> --profile quick` | `run.json` | the input is not a DOCX |
-| 1 | fonts | `python3 <skill-dir>/scripts/inventory.py <file> > <out>/inventory-original.txt`, then `fonts.py suggest <file>` and, after the user answers the menu, `fonts.py apply <out> substitute\|installed\|continue` | `inventory-original.txt`, `fonts.json` when fonts are missing | the text uses a font that is not installed: ask, never guess |
+| 1 | fonts | `python3 <skill-dir>/scripts/inventory.py <file> --out <out>`, then `fonts.py suggest <file>` and, after the user answers the menu, `fonts.py apply <out> substitute\|installed\|continue` | `inventory-original.txt`, `fonts.json` when fonts are missing | the text uses a font that is not installed: ask, never guess |
 | 2 | coverage | `python3 <skill-dir>/scripts/coverage.py <file> <out>` | `coverage.json` | a unit is `unhandled` and not accepted |
-| 3 | reverse | `sh <skill-dir>/scripts/reverse.sh <file> <out>` | `doc.md`, `reference.docx`, `build.sh` and the table files | `reverse.sh` exits non-zero |
-| 4 | rebuild | `sh <out>/build.sh` | `rebuilt.docx` | Pandoc or `postprocess.py` fails |
+| 3 | reverse | `sh <skill-dir>/scripts/reverse.sh <file> <out>` | `<name>.md`, `template/reference.docx`, `build.sh` and the files in `data/` | `reverse.sh` exits non-zero |
+| 4 | rebuild | `sh <out>/build.sh` | `<name>.docx` (root) | Pandoc or `postprocess.py` fails |
 | 5 | verify-structure | `python3 <skill-dir>/scripts/verify.py <file> <out> --no-render` | `gates.json` | structure, fidelity or identity fails after the fix rounds |
-| 6 | verify-look | `python3 <skill-dir>/scripts/verify.py <file> <out>` | `gates.json`, a `verify-N` folder with `compare.png` | the page counts differ |
-| 7 | fix | edit `doc.md` or the scripts, then repeat phases 4 to 6 | `findings.json` | after 3 rounds, report what is left |
-| 8 | report | `run.py gates <out>`, then `run.py report <out>`, then `report_html.py <out>` | `REPORT.md`, `report.html` | `report` lists what stops it from closing |
+| 6 | verify-look | `python3 <skill-dir>/scripts/verify.py <file> <out>` | `check/gates.json`, a `check/verify-N` folder with `compare.png` | the page counts differ |
+| 7 | fix | edit `<name>.md` or the scripts, then repeat phases 4 to 6 | `findings.json` | after 3 rounds, report what is left |
+| 8 | report | `run.py gates <out>`, then `run.py report <out>`, then `report_html.py <out>` | `report/REPORT.md`, `report/report.html` | `report` lists what stops it from closing |
 
 Record each phase with `run.py phase <out> <phase> done`. `run.py agents <out> N` is only for runs that used subagents; leave it out otherwise. A phase that does not apply is `skipped` with a note, and a
 phase that stopped the run is `blocked` or `failed` with a note.
@@ -38,7 +40,7 @@ In this order: `verify.py` writes `gates.json`; `run.py gates <out>` reads it in
 - **fidelity.** `fidelity.py` compares the effective formatting of every paragraph with text: alignment, spacing,
   indent, font, size, colour, bold, italic, capitals, character spacing and highlight. This is the gate that finds
   layout, font and spacing differences that the structure compare cannot see.
-- **identity.** `identity.py` counts every difference by category (text, character format, paragraph format, tables, sections, images, fields, bookmarks, hyperlinks, properties, parts) and passes only when all are 0. It reads effective values, so a rebuild that moved direct formatting into styles still matches, and it never folds whitespace. This is the gate that finds what the other three cannot see, such as a lost trailing space, a picture placed 0.125 inch off, or a caption number that is no longer a field.
+- **identity.** `identity.py` prints a percentage for each category and overall (never 100.00 while a count is above 0), and counts every difference by category (text, character format, paragraph format, tables, sections, images, fields, bookmarks, hyperlinks, properties, parts) and passes only when all are 0. It reads effective values, so a rebuild that moved direct formatting into styles still matches, and it never folds whitespace. This is the gate that finds what the other three cannot see, such as a lost trailing space, a picture placed 0.125 inch off, or a caption number that is no longer a field.
 - **look.** The pages are rendered with LibreOffice and scored against the original. The page counts must agree. The
   scores are informational: with missing fonts they say how close the layout is, not how Word will draw it.
 

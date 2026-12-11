@@ -4,6 +4,12 @@
 import json, re, sys, zipfile, pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import layout as lay
+
+
+def P(out, name):
+    """The path of a logical file of the run folder (see layout.py)."""
+    return pathlib.Path(lay.at(str(out), name))
 import inventory
 
 DF_TAGS = ("rFonts", "color", "sz", "szCs", "highlight", "shd", "caps", "smallCaps", "spacing", "kern", "position")
@@ -158,7 +164,7 @@ TXBX_RE = r"(<w:txbxContent\b[^>]*>)(.*?)(</w:txbxContent>)"
 
 def lift_shapes(doc):
     """Swap each floating shape (mc:AlternateContent) for a SHPMKnSHPMK marker. A text box's paragraphs (from mc:Choice) move to just
-    after the paragraph that anchors the shape, between TXBXBEGINnEND and TXBXENDnEND marker paragraphs, so they are edited in doc.md;
+    after the paragraph that anchors the shape, between TXBXBEGINnEND and TXBXENDnEND marker paragraphs, so they are edited in the .md;
     every txbxContent copy in the saved shape (Choice and Fallback) becomes <!--TXBX--> and postprocess.py fills it back.
     ponytail: a shape nested in another shape's text box stays unhandled (coverage.py flags it); none seen so far."""
     shapes, lifted = [], {}
@@ -180,12 +186,12 @@ def lift_shapes(doc):
 
 
 def keep_shapes(doc, out):
-    """Floating shapes leave as raw XML in shapes/N.xml and postprocess.py puts them back; text-box text stays editable in doc.md."""
+    """Floating shapes leave as raw XML in template/shapes/N.xml and postprocess.py puts them back; text-box text stays editable in the .md."""
     doc, shapes = lift_shapes(doc)
     if shapes:
-        (out / "shapes").mkdir(exist_ok=True)
+        P(out, "shapes").mkdir(parents=True, exist_ok=True)
         for n, x in enumerate(shapes, 1):
-            (out / "shapes" / f"{n}.xml").write_text(x, encoding="utf-8")
+            (P(out, "shapes") / f"{n}.xml").write_text(x, encoding="utf-8")
     return doc
 
 
@@ -267,14 +273,14 @@ def reading_copy(src, out):
     names, default_p, default_c = style_maps(styles)
     toc = toc_block(doc)
     # the original with text boxes lifted the same way, so postprocess.py can match their paragraphs by text
-    (out / "original-flat.xml").write_text(lift_shapes(doc)[0], encoding="utf-8")
+    P(out, "original-flat.xml").write_text(lift_shapes(doc)[0], encoding="utf-8")
     doc = re.sub(r'<w:br\b[^>]*w:type="page"[^>]*/>', "<w:t>PGBRMK1PGBRMK</w:t>", doc)
     # no spaces around the marker: they would come back as real spaces beside the tab
     doc = re.sub(r"<w:tab\s*/>", "<w:t>TABMK1TABMK</w:t>", doc)
     doc = keep_shapes(doc, out)
     doc, raw = raw_inlines(doc)
-    (out / "raw-inlines.json").write_text(json.dumps(raw), encoding="utf-8")
-    (out / "breaks.txt").write_text("".join(p + "\n" for p in break_props(doc)), encoding="utf-8")
+    P(out, "raw-inlines.json").write_text(json.dumps(raw), encoding="utf-8")
+    P(out, "breaks.txt").write_text("".join(p + "\n" for p in break_props(doc)), encoding="utf-8")
     # Markdown folds a run of spaces into one, and Pandoc moves a space-only run out of its span; carry the count as SPMKnSPMK and reverse.lua writes it back as a raw run
     doc = re.sub(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)", lambda m: m.group(1) + re.sub(r" {2,}|^ +$", lambda s: f"SPMK{len(s.group())}SPMK", m.group(2)) + m.group(3), doc)
     doc = edge_spaces(doc)
@@ -283,7 +289,7 @@ def reading_copy(src, out):
     doc, empties = empty_paragraphs(doc)
     doc, para_defs = direct_paragraph_styles(doc, names, default_p, styles)
     extra = "".join(run_defs + para_defs)
-    with zipfile.ZipFile(out / "source.docx", "w", zipfile.ZIP_DEFLATED) as zout:
+    with zipfile.ZipFile(out / "data" / "source.docx", "w", zipfile.ZIP_DEFLATED) as zout:
         for item in z.infolist():
             data = z.read(item.filename)
             if item.filename == "word/document.xml":
@@ -291,8 +297,8 @@ def reading_copy(src, out):
             elif item.filename == "word/styles.xml":
                 data = styles.replace("</w:styles>", extra + "</w:styles>").encode("utf-8")
             zout.writestr(item, data)
-    (out / "extra-styles.xml").write_text(extra, encoding="utf-8")
-    (out / "empty-paragraphs.txt").write_text("".join(e + "\n" for e in empties), encoding="utf-8")
+    P(out, "extra-styles.xml").write_text(extra, encoding="utf-8")
+    P(out, "empty-paragraphs.txt").write_text("".join(e + "\n" for e in empties), encoding="utf-8")
     return toc, len(run_defs), len(para_defs), len(empties)
 
 
@@ -339,14 +345,15 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     src, out = sys.argv[1], pathlib.Path(sys.argv[2])
+    lay.make_dirs(str(out))
     tables = inventory.summarise(src)["tables"]
-    (out / "table-widths.txt").write_text("".join(" ".join(map(str, t)) + "\n" for t in tables), encoding="utf-8")
-    (out / "table-styles.txt").write_text("".join(s + "\n" for s in table_styles(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8"))), encoding="utf-8")
-    (out / "table-props.json").write_text(json.dumps(table_props(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8")), ensure_ascii=False), encoding="utf-8")
-    (out / "table-cells.txt").write_text("".join(l + "\n" for l in cell_alignment(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8"))), encoding="utf-8")
+    P(out, "table-widths.txt").write_text("".join(" ".join(map(str, t)) + "\n" for t in tables), encoding="utf-8")
+    P(out, "table-styles.txt").write_text("".join(s + "\n" for s in table_styles(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8"))), encoding="utf-8")
+    P(out, "table-props.json").write_text(json.dumps(table_props(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8")), ensure_ascii=False), encoding="utf-8")
+    P(out, "table-cells.txt").write_text("".join(l + "\n" for l in cell_alignment(zipfile.ZipFile(src).read("word/document.xml").decode("utf-8"))), encoding="utf-8")
     toc, runs, paras, empties = reading_copy(src, out)
     if toc:
-        (out / "toc.xml").write_text(toc, encoding="utf-8")
+        P(out, "toc.xml").write_text(toc, encoding="utf-8")
     print(f"tables: {len(tables)}, table of contents: {'yes' if toc else 'no'}, run styles: {runs}, paragraph styles: {paras}, empty paragraphs kept: {empties}")
 
 

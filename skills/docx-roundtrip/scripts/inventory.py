@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Usage: inventory.py A.docx              print a summary of A
+       inventory.py A.docx --out DIR    the same, and save it to DIR/check/inventory-original.txt
        inventory.py --widths A.docx     print the column widths of each table, one line per table
        inventory.py --missing-fonts A.docx   (the flag may come before or after the file) print the fonts the text needs that are not installed; exit 1 if any
        inventory.py A.docx B.docx       compare B (the rebuild) with A (the original)
        --tol 0.05                       relative tolerance for table column widths
 Exit 1 when a compare finds a difference.
 """
-import re, subprocess, sys, zipfile
+import os, re, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 
@@ -283,6 +284,10 @@ def main():
         k = args.index("--tol")
         tol = float(args[k + 1])
         args = args[:k] + args[k + 2:]
+    out_dir = None
+    if "--out" in args:
+        k = args.index("--out")
+        out_dir, args = args[k + 1], args[:k] + args[k + 2:]
     if len(args) not in (1, 2):
         sys.exit(__doc__)
     try:
@@ -291,7 +296,16 @@ def main():
     except (OSError, zipfile.BadZipFile, ET.ParseError) as e:
         sys.exit(f"error: {e}")
     if b is None:
-        show(a)
+        if out_dir:
+            import contextlib, io, layout as lay
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                show(a)
+            print(buf.getvalue(), end="")
+            os.makedirs(os.path.dirname(lay.at(out_dir, "inventory-original.txt")), exist_ok=True)
+            open(lay.at(out_dir, "inventory-original.txt"), "w", encoding="utf-8").write(buf.getvalue())
+        else:
+            show(a)
         return
     diffs, info = compare(a, b, tol)
     for d in diffs:
