@@ -5,6 +5,10 @@ import json, os, subprocess, sys
 
 scripts, temp = sys.argv[1], sys.argv[2]
 PHASES = json.load(open(os.path.join(scripts, "phases.json")))
+_req = os.path.join(scripts, "gates-required.json")
+REQ = tuple(json.load(open(_req))) if os.path.exists(_req) else ("fonts", "structure", "fidelity", "look")
+HTML = any("report.html" in p["artifacts"] for p in PHASES)  # this skill's report phase also needs the HTML report
+SKIP = ("run.json", "REPORT.md", "gates.json", "report.html")
 
 
 def run(*args):
@@ -48,9 +52,9 @@ d = f"{temp}/run5"
 run("init", d, "--input", "x.docx")
 for p in PHASES:
     for name in p["artifacts"]:
-        if name not in ("run.json", "REPORT.md", "gates.json"):
+        if name not in SKIP:
             open(f"{d}/{name}", "w").write("x")
-json.dump({g: {"result": "pass"} for g in ("fonts", "structure", "fidelity", "look")}, open(f"{d}/gates.json", "w"))
+json.dump({g: {"result": "pass"} for g in REQ}, open(f"{d}/gates.json", "w"))
 print(("PASS " if run("report", d).returncode != 0 else "FAIL ") + "report refuses to close a run whose phases are not done and gates are not recorded")
 for p in PHASES:
     if p["id"] not in ("report", "fix"):
@@ -60,8 +64,13 @@ print(("PASS " if run("report", d).returncode != 0 else "FAIL ") + "report refus
 run("gates", d)
 r = run("report", d)
 print(("PASS " if r.returncode == 0 and json.load(open(f"{d}/run.json"))["run_status"] == "complete" and os.path.exists(f"{d}/REPORT.md") else "FAIL ") + "report closes a proper run, writes REPORT.md and marks it complete")
+if HTML:
+    check("and a closed run without report.html does not validate", d, False)
+    open(f"{d}/report.html", "w").write("<html></html>")
 check("and the closed run validates", d, True)
 run("finding", d, "add", "verify-look", "high", "tables", "x")
+if HTML:
+    print(("PASS " if not os.path.exists(f"{d}/report.html") else "FAIL ") + "and reopening removes the stale report.html")
 print(("PASS " if json.load(open(f"{d}/run.json"))["run_status"] == "in_progress" else "FAIL ") + "and a new finding reopens the complete run (found by the TLA+ model)")
 edit(d, run_status="complete")
 check("and forcing complete with a high finding open is an error", d, False)
@@ -70,9 +79,9 @@ d = f"{temp}/run6"
 run("init", d, "--input", "x.docx")
 for p in PHASES:
     for name in p["artifacts"]:
-        if name not in ("run.json", "REPORT.md", "gates.json"):
+        if name not in SKIP:
             open(f"{d}/{name}", "w").write("x")
-json.dump({"fonts": {"result": "ok"}, "structure": {"result": "fail"}, "fidelity": {"result": "pass"}, "look": {"result": "pass"}}, open(f"{d}/gates.json", "w"))
+json.dump({**{g: {"result": "pass"} for g in REQ}, "fonts": {"result": "ok"}, "structure": {"result": "fail"}}, open(f"{d}/gates.json", "w"))
 for p in PHASES:
     if p["id"] not in ("report", "fix"):
         run("phase", d, p["id"], "done")
@@ -91,20 +100,22 @@ print(("PASS " if os.path.exists(f"{d}/REPORT.md") else "FAIL ") + "and a stoppe
 edit(d, incomplete_reason=None)
 check("and a stopped run without a reason is an error", d, False)
 
-def completed(name):
+def completed(name, fonts="pass"):
     d = f"{temp}/{name}"
     run("init", d, "--input", "x.docx")
     for p in PHASES:
         for f in p["artifacts"]:
-            if f not in ("run.json", "REPORT.md", "gates.json"):
+            if f not in SKIP:
                 open(f"{d}/{f}", "w").write("x")
-    json.dump({g: {"result": "pass"} for g in ("fonts", "structure", "fidelity", "look")}, open(f"{d}/gates.json", "w"))
+    json.dump({**{g: {"result": "pass"} for g in REQ}, "fonts": {"result": fonts}}, open(f"{d}/gates.json", "w"))
     run("finding", d, "add", "verify-look", "high", "tables", "x")
     run("finding", d, "resolve", "F1", "fixed")
     for p in PHASES:
         if p["id"] != "report":
             run("phase", d, p["id"], "done")
     run("gates", d)
+    if fonts == "missing":
+        return d
     run("report", d)
     assert json.load(open(f"{d}/run.json"))["run_status"] == "complete", "setup did not complete"
     return d
@@ -118,3 +129,25 @@ for name, label, args in [
     d = completed(name)
     run(args[0], d, *args[1:])
     print(("PASS " if json.load(open(f"{d}/run.json"))["run_status"] == "in_progress" else "FAIL ") + label + " reopens a complete run (found by the TLA+ model)")
+
+
+# missing fonts need the user's decision before the run can close
+d = completed("f1", fonts="missing")
+print(("PASS " if run("report", d).returncode != 0 else "FAIL ") + "report refuses to close a run with missing fonts and no recorded decision")
+print(("PASS " if run("font", d, "maybe").returncode != 0 else "FAIL ") + "and a font decision must be substitute, installed or continue")
+run("font", d, "substitute", "Corbel to a similar sans")
+r = run("report", d)
+print(("PASS " if r.returncode == 0 and "font decision: substitute" in open(f"{d}/REPORT.md").read() else "FAIL ") + "and closes once the decision is recorded, which the report states")
+edit(d, font_decision=None)
+check("and forcing a complete run with missing fonts and no decision is an error", d, False)
+
+# the HTML report describes one closed run
+if HTML:
+    d = completed("h1")
+    open(f"{d}/report.html", "w").write("<html></html>")
+    run("stop", d, "stopped after closing")
+    print(("PASS " if not os.path.exists(f"{d}/report.html") else "FAIL ") + "stopping a run removes its report.html")
+    d = completed("h2")
+    open(f"{d}/report.html", "w").write("<html></html>")
+    run("font", d, "continue")
+    print(("PASS " if not os.path.exists(f"{d}/report.html") else "FAIL ") + "a font decision on a closed run reopens it and removes report.html")

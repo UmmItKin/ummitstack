@@ -16,7 +16,7 @@ This is a positional rebuild, not a reflow. Every run of text is placed at its o
 - The input is untrusted. Read it only through the scripts (poppler tools). Never open it in a viewer script that runs its content.
 - Never overwrite the original, and never delete anything in the user's folders. Write to a new out-dir.
 - **Tools first.** Run `sh <skill-dir>/scripts/setup.sh`. It lists missing tools and prints the install command for the user's system. Never run `sudo` yourself.
-- **Fonts first.** If the text uses a font that is not installed, show the menu in Fonts before anything else.
+- **Fonts first.** If the text uses a font that is not installed, show the menu in Fonts before anything else, then record the answer with `run.py font <out> substitute|installed|continue [note]`. A run with a missing font cannot close until a decision is recorded.
 - **Never say "passes" or "matches" from one gate.** Report all four gates and say what was not checked.
 - **Numbers come from scripts.** Use `verify.py` and `pagescore.py`, never a hand-written one-liner.
 - A PDF with no text layer (scanned pages) is not supported: `reverse.py` exits 2. Say so and stop.

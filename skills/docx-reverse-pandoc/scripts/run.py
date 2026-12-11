@@ -7,6 +7,7 @@
   run.py finding OUT-DIR resolve ID fixed|accepted [reason]
   run.py stop OUT-DIR REASON      end the run as incomplete (use when a gate fails and nobody can decide)
   run.py agents OUT-DIR N         record that N subagents were used
+  run.py font OUT-DIR substitute|installed|continue [NOTE]   record what the user chose about missing fonts
   run.py validate OUT-DIR         check the run for consistency (exit 1 on any error)
   run.py report OUT-DIR           write REPORT.md from a valid run
 """
@@ -16,7 +17,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PHASES = [(p["id"], p["artifacts"]) for p in json.load(open(os.path.join(HERE, "phases.json"), encoding="utf-8"))]
 STATES = {"pending", "done", "skipped", "blocked", "failed"}
 BUDGET = {"quick": 0, "standard": 2, "deep": 6}
-GATES = ("fonts", "structure", "fidelity", "look")
+_REQUIRED = os.path.join(HERE, "gates-required.json")  # a skill lists its own gates here; without the file the four common ones are required
+GATES = tuple(json.load(open(_REQUIRED, encoding="utf-8"))) if os.path.exists(_REQUIRED) else ("fonts", "structure", "fidelity", "look")
+FONT_CHOICES = ("substitute", "installed", "continue")
+
+
+def fonts_undecided(run):
+    return run.get("gates", {}).get("fonts", {}).get("result") == "missing" and not run.get("font_decision")
+
+
+def drop_html(out):
+    """report.html describes one closed run; any change after closing makes it stale, so it goes."""
+    try:
+        os.remove(os.path.join(out, "report.html"))
+    except FileNotFoundError:
+        pass
 
 
 def load(out, name, default):
@@ -82,6 +97,8 @@ def validate(out, skip_artifacts=()):
             if f.get("state") == "open" and f.get("severity") in ("high", "med"):
                 errs.append(f"complete run but finding {f['id']} ({f['severity']}) is open")
         errs += [f"complete run but gate {g} failed and no accepted finding covers it" for g in failing_gates(run, findings)]
+        if fonts_undecided(run):
+            errs.append("complete run but fonts are missing and no decision is recorded (run.py font)")
     elif run.get("run_status") == "incomplete" and not run.get("incomplete_reason"):
         errs.append("incomplete needs incomplete_reason")
     return errs
@@ -107,7 +124,9 @@ def main():
     run, findings = load(out, "run.json", None), load(out, "findings.json", [])
     if run is None:
         sys.exit("error: run.json is missing; run init first")
-    if cmd in ("phase", "gates", "finding", "agents"):
+    if cmd in ("phase", "gates", "finding", "agents", "font"):
+        if run.get("run_status") == "complete":
+            drop_html(out)
         run["run_status"] = "in_progress" if run.get("run_status") == "complete" else run.get("run_status")
     if cmd == "phase" and len(a) >= 4:
         spec = dict(PHASES)
@@ -142,7 +161,12 @@ def main():
                 f["state"], f["reason"] = a[4], " ".join(a[5:])
         save(out, "findings.json", findings)
         save(out, "run.json", run)
+    elif cmd == "font" and len(a) >= 3 and a[2] in FONT_CHOICES:
+        run["font_decision"] = {"choice": a[2], "note": " ".join(a[3:])}
+        save(out, "run.json", run)
+        print(f"font decision recorded: {a[2]}")
     elif cmd == "stop" and len(a) >= 3:
+        drop_html(out)
         run["run_status"], run["incomplete_reason"] = "incomplete", " ".join(a[2:])
         save(out, "run.json", run)
         write_report(out, run, findings)
@@ -160,6 +184,8 @@ def main():
         errs = validate(out, skip_artifacts=("report",))
         errs += [f"cannot close: phase {p['id']} is {p['state']}" for p in run["phases"] if p["id"] != "report" and p["state"] not in ("done", "skipped")]
         errs += [f"cannot close: gate {g} is not recorded (run: run.py gates)" for g in GATES if g not in run.get("gates", {})]
+        if fonts_undecided(run):
+            errs.append(f"cannot close: fonts are missing; ask the user and record the choice with: run.py font {out} substitute|installed|continue")
         errs += [f"cannot close: gate {g} failed; fix it, or accept it with: run.py finding {out} add <phase> med {g} <evidence> then resolve it as accepted with a reason" for g in failing_gates(run, findings)]
         errs += [f"cannot close: finding {f['id']} ({f['severity']}) is open" for f in findings if f["state"] == "open" and f["severity"] in ("high", "med")]
         for e in errs:
@@ -185,6 +211,8 @@ def write_report(out, run, findings):
     for name in GATES + tuple(k for k in g if k not in GATES):
         v = g.get(name, {})
         lines.append(f"- {name}: {v.get('result', 'not recorded')}" + (f", {v['detail']}" if v.get("detail") else ""))
+    if run.get("font_decision"):
+        lines.append(f"- font decision: {run['font_decision']['choice']}" + (f", {run['font_decision']['note']}" if run["font_decision"].get("note") else ""))
     lines += ["", "## Findings", ""]
     lines += [f"- {f['id']} {f['severity']} {f['area']}: {f['evidence']} [{f['state']}{': ' + f['reason'] if f['reason'] else ''}]" for f in findings] or ["none"]
     open(os.path.join(out, "REPORT.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")

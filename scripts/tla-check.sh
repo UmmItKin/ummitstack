@@ -13,6 +13,11 @@ if [ ! -f "$JAR" ]; then
   mv "$JAR.part" "$JAR"
 fi
 echo "$SHA  $JAR" | sha256sum -c - >/dev/null 2>&1 || { echo "FAIL tla2tools.jar does not match the pinned SHA-256"; exit 1; }
-out=$(cd specs && java -cp "$JAR" tlc2.TLC -config pipeline.cfg pipeline.tla 2>&1)
-echo "$out" | grep -q "No error has been found" && { echo "PASS TLC: no error in specs/pipeline.tla ($(echo "$out" | grep -o '[0-9][0-9,]* distinct states' | head -1))"; exit 0; }
-echo "FAIL TLC found an error:"; echo "$out" | tail -25; exit 1
+meta=$(mktemp -d)  # TLC writes its state files here, not in specs/
+trap 'rm -rf "$meta"' EXIT
+for cfg in pipeline.cfg pipeline-pdf.cfg; do
+  out=$(cd specs && java -cp "$JAR" tlc2.TLC -metadir "$meta" -config "$cfg" pipeline.tla 2>&1)
+  echo "$out" | grep -q "No error has been found" && { echo "PASS TLC: no error in specs/pipeline.tla with $cfg ($(echo "$out" | grep -o '[0-9][0-9,]* distinct states' | head -1))"; continue; }
+  echo "FAIL TLC found an error with $cfg:"; echo "$out" | tail -25; exit 1
+done
+exit 0
