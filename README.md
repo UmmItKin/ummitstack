@@ -161,16 +161,23 @@ Builds one PDF with pandoc and xelatex: title page with name and SID, contents, 
 </details>
 
 <details>
-<summary><b>docx-reverse-pandoc</b>: edit a DOCX as Markdown and rebuild it with Pandoc</summary>
+<summary><b>docx-roundtrip</b>: edit a DOCX as Markdown and rebuild it with Pandoc</summary>
 
-`/docx-reverse-pandoc <file.docx> [out-dir]` reverses a DOCX into `doc.md`, a `reference.docx` and a `build.sh`, so you can edit plain text and rebuild a matching `.docx`. It puts back what Pandoc drops: page breaks, tabs, the table of contents, the page background colour, empty paragraphs, colours, sizes, fonts, alignment and spacing (as named styles), and for tables the exact widths, empty rows, shading, row heights and cell alignment. `scripts/inventory.py` summarises a DOCX without extracting it, lists the fonts it needs and which are missing on this machine, and compares a rebuild with the original. `scripts/render.sh` renders both with LibreOffice into one side-by-side image, because a passing compare once hid tables that drew wrongly. Caption numbers become plain text. It runs in nine phases with gates for fonts, structure, per-paragraph formatting and the rendered look, a property coverage ledger, and a run state validator; `sh skills/docx-reverse-pandoc/tests/run.sh` reproduces past mistakes. Needs `pandoc`; the render check needs LibreOffice.
+`/docx-roundtrip <file.docx> [out-dir]` reverses a DOCX into `<name>.md` (edit it) and a `template/reference.docx`, so you can edit plain text, run `build.sh` and get a matching `<name>.docx`. The root of a run folder holds only those two files; the rest is in `build/`, `template/`, `data/`, `check/` and `report/`. It puts back what Pandoc drops: page breaks, tabs, the table of contents, the page background colour, empty paragraphs, colours, sizes, fonts, alignment and spacing (as named styles), and for tables the exact widths, empty rows, shading, row heights and cell alignment. `scripts/inventory.py` summarises a DOCX without extracting it, lists the fonts it needs and which are missing on this machine, and compares a rebuild with the original. `scripts/render.sh` renders both with LibreOffice into one side-by-side image, because a passing compare once hid tables that drew wrongly. Caption numbers become plain text. It runs in nine phases with gates for fonts, structure, per-paragraph formatting and the rendered look, a property coverage ledger, and a run state validator; `sh skills/docx-roundtrip/tests/run.sh` reproduces past mistakes. Needs `pandoc`; the render check needs LibreOffice.
 
 </details>
 
 <details>
-<summary><b>pdf-reverse-pandoc</b>: edit the text of a PDF and rebuild it with Typst</summary>
+<summary><b>pdf-roundtrip</b>: edit the text of a PDF and rebuild it with Typst</summary>
 
-`/pdf-reverse-pandoc <file.pdf> [out-dir]` reverses a text PDF into `doc.typ`, which puts every run of text back at its place with the same font, size and letter spacing and redraws the table lines, then rebuilds a matching PDF. It is a positional rebuild, not a reflow. `scripts/setup.sh` lists the tools you need (poppler, typst, ImageMagick) and prints the install command for your system without running it. It runs in nine phases with gates for fonts, structure, per-run fidelity (text, font, size, baseline, width, lines, page count) and the rendered look, and `sh skills/pdf-reverse-pandoc/tests/run.sh` reproduces past mistakes. Scanned PDFs, curves and pictures are not supported.
+`/pdf-roundtrip <file.pdf>` reverses a text PDF into `<name>.md` (one text line per run, to edit), `template/layout.json` and a three-line `build.sh`, and `build.sh` rebuilds `<name>.pdf`, a PDF that puts every run of text back at its place with the same font, size and letter spacing and redraws the table lines. It is a positional rebuild, not a reflow. A run lives in `~/.pdf-roundtrip/runs/<name>`, and the helper lives once in `~/.pdf-roundtrip/engine`. `scripts/setup.sh` lists the tools you need (poppler, typst, ImageMagick) and prints the install command for your system without running it. It asks with a menu about a missing font and names a stand-in Typst can find. It runs in nine phases with gates for fonts, structure, per-run fidelity, an exact `identity.py` count (text, fonts, sizes, colours, positions and widths to 0.02 pt, lines and boxes, pages) and the rendered look, and it ends with `report/REPORT.md` and a self-contained `report/report.html`. The root of a run folder holds only `<name>.md` and `<name>.pdf`; the rest is in `build/`, `template/`, `check/` and `report/`. `sh skills/pdf-roundtrip/tests/run.sh` reproduces past mistakes. Scanned PDFs, curves and pictures are not supported.
+
+</details>
+
+<details>
+<summary><b>pdf-roundtrip-help</b>: how to use pdf-roundtrip</summary>
+
+`/pdf-roundtrip-help` prints a short message on how to use `pdf-roundtrip`: the command, what it writes and where, how to edit the `.md`, the font menu, how "identical" is decided and what is not kept. It runs nothing and reads nothing.
 
 </details>
 
@@ -266,9 +273,9 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 </details>
 
 <details>
-<summary><b>docx-reverse-pandoc-help</b>: how to use docx-reverse-pandoc</summary>
+<summary><b>docx-roundtrip-help</b>: how to use docx-roundtrip</summary>
 
-`/docx-reverse-pandoc-help` prints a short message on how to use `docx-reverse-pandoc`: the command, what it writes and where, the font menu, how "identical" is decided and what is not kept. It runs nothing and reads nothing.
+`/docx-roundtrip-help` prints a short message on how to use `docx-roundtrip`: the command, what it writes and where, the font menu, how "identical" is decided and what is not kept. It runs nothing and reads nothing.
 
 </details>
 

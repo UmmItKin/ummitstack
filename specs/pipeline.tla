@@ -1,7 +1,7 @@
 ------------------------------ MODULE pipeline ------------------------------
-(* To check: sh scripts/tla-check.sh (runs pipeline.cfg for docx-reverse-pandoc and pipeline-pdf.cfg for pdf-reverse-pandoc).
-   Covers: skills/docx-reverse-pandoc/scripts/run.py, which is the same file in pdf-reverse-pandoc. Each skill names its required gates in
-   gates-required.json (the model's AllGates), and the docx skill's report phase also needs report.html (the model's html).
+(* To check: sh scripts/tla-check.sh (runs pipeline.cfg for docx-roundtrip and pipeline-pdf.cfg for pdf-roundtrip).
+   Covers: skills/docx-roundtrip/scripts/run.py, which is the same file in pdf-roundtrip. Each skill names its required gates in
+   gates-required.json (the model's AllGates), and each skill's report phase also needs report.html (the model's html).
    One action per run.py command, with only the guards that command has. *)
 EXTENDS Naturals, Sequences
 

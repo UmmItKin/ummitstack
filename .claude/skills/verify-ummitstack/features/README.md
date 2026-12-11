@@ -27,8 +27,8 @@ This directory is the maintained source for verifying what a user gets from ummi
 ## Features
 
 - [install-a-skill](install-a-skill.md): `npx skills add` puts a working copy where an agent loads it.
-- [pdf-reverse-pandoc](pdf-reverse-pandoc.md): reverse a text PDF, rebuild it, and pass four gates.
-- [docx-reverse-pandoc](docx-reverse-pandoc.md): reverse a DOCX, rebuild it, and pass four gates.
+- [pdf-roundtrip](pdf-roundtrip.md): reverse a text PDF into an editable .md, rebuild it, and pass five gates.
+- [docx-roundtrip](docx-roundtrip.md): reverse a DOCX, rebuild it, and pass four gates.
 - [verify-skill](verify-skill.md): static checks that catch an invalid skill before it is published.
 - [auto-find-best-skill](auto-find-best-skill.md): a settings toggle that never damages the user's file.
 - [commit-check](commit-check.md): commits are scanned, and the agent's commit hook stops and reviews.

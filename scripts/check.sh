@@ -18,12 +18,12 @@ echo "== settings toggle verification"
 python3 .claude/skills/verify-settings-toggle/scripts/check.py | head -1 && python3 .claude/skills/verify-settings-toggle/scripts/prove-catches.py >/dev/null && echo "PASS settings toggle: check passes and all breaks are caught" || { python3 .claude/skills/verify-settings-toggle/scripts/check.py | grep -E '^(NEW|FIXED)'; echo "FAIL settings toggle verification"; fail=1; }
 sh .claude/skills/verify-settings-toggle/scripts/sync.sh || echo "note: the verified code moved, see .claude/skills/verify-settings-toggle/coverage.md"
 echo "== shared files must be identical"
-for f in run.py pagescore.py; do
-  cmp -s skills/docx-reverse-pandoc/scripts/$f skills/pdf-reverse-pandoc/scripts/$f || { echo "FAIL $f differs between docx-reverse-pandoc and pdf-reverse-pandoc"; fail=1; }
+for f in run.py pagescore.py pixels.py; do
+  cmp -s skills/docx-roundtrip/scripts/$f skills/pdf-roundtrip/scripts/$f || { echo "FAIL $f differs between docx-roundtrip and pdf-roundtrip"; fail=1; }
 done
 cmp -s skills/use-proton-cli/scripts/redact_urls.py skills/manage-proton-mail/scripts/redact_urls.py || { echo "FAIL redact_urls.py differs between use-proton-cli and manage-proton-mail"; fail=1; }
 echo "== unslop scan"
 if [ -f skills/unslop-writing/scripts/scan.py ]; then
-  python3 skills/unslop-writing/scripts/scan.py skills/docx-reverse-pandoc/SKILL.md skills/docx-reverse-pandoc/references/*.md >/dev/null 2>&1 || echo "scan reported hits (review by hand)"
+  python3 skills/unslop-writing/scripts/scan.py skills/docx-roundtrip/SKILL.md skills/docx-roundtrip/references/*.md >/dev/null 2>&1 || echo "scan reported hits (review by hand)"
 fi
 exit $fail

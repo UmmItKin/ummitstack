@@ -17,7 +17,7 @@ sh .claude/skills/verify-ummitstack/scripts/doctor.sh
 sh scripts/check.sh
 ```
 
-`check.sh` runs every skill's `tests/run.sh`, the TLA+ model check (it needs `java` and the network once) and the identical-files check. A skill's tests skip with a message when a tool is missing, so read the output for `skip:` lines before calling it a pass. Tools per skill: `sh skills/pdf-reverse-pandoc/scripts/setup.sh`.
+`check.sh` runs every skill's `tests/run.sh`, the TLA+ model check (it needs `java` and the network once) and the identical-files check. A skill's tests skip with a message when a tool is missing, so read the output for `skip:` lines before calling it a pass. Tools per skill: `sh skills/pdf-roundtrip/scripts/setup.sh`.
 
 ## Doctor
 `sh .claude/skills/verify-ummitstack/scripts/doctor.sh` is read-only. It checks that this is the ummitstack repo, that `git`, `python3` and `npx` exist, that the installer finds as many skills as there are folders under `skills/` (a mismatch means a skill has an invalid frontmatter and is silently skipped), and how many uncommitted changes there are. Run it first whenever anything looks off.
