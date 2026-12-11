@@ -7,7 +7,7 @@ case "$(uname -s)" in
   *) echo "warning: these scripts and tests are written and tested on Arch Linux only; on $(uname -s) they may fail or behave differently" ;;
 esac
 fail=0
-for t in skills/*/tests/run.sh; do
+for t in skills/*/tests/run.sh lsp/tests/run.sh; do
   [ -e "$t" ] || continue
   echo "== $t"
   sh "$t" || fail=1

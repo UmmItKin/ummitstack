@@ -1,0 +1,5 @@
+{
+  "name": "markdown-lsp",
+  "description": "Markdown language server (marksman) for code intelligence",
+  "version": "1.0.0"
+}

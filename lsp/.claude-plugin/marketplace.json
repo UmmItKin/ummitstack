@@ -1,0 +1,31 @@
+{
+  "name": "ummit-lsp",
+  "owner": { "name": "ummitstack" },
+  "metadata": { "description": "Language servers for this repo: QML (Qt 6 qmlls), Bash and Markdown (marksman)" },
+  "plugins": [
+    {
+      "name": "bash-lsp",
+      "description": "Bash language server: go to definition, hover, completion, diagnostics",
+      "version": "1.0.0",
+      "source": "./plugins/bash-lsp",
+      "category": "development",
+      "strict": false
+    },
+    {
+      "name": "qml-lsp",
+      "description": "QML language server (Qt 6 qmlls): go to definition, hover, completion, diagnostics",
+      "version": "1.0.0",
+      "source": "./plugins/qml-lsp",
+      "category": "development",
+      "strict": false
+    },
+    {
+      "name": "markdown-lsp",
+      "description": "Markdown language server (marksman): go to definition, hover, completion, diagnostics",
+      "version": "1.0.0",
+      "source": "./plugins/markdown-lsp",
+      "category": "development",
+      "strict": false
+    }
+  ]
+}

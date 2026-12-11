@@ -266,6 +266,13 @@ Teaches the agent how to behave with your Proton account (Mail, Drive, Calendar,
 </details>
 
 <details>
+<summary><b>lsp-setup.sh</b>: language servers for Claude Code</summary>
+
+`./lsp-setup.sh --all-language-for-ummit` registers the `lsp/` marketplace and installs the Claude Code plugins for the languages this repo uses: Bash, QML and Markdown from `lsp/`, plus Python, Go, C/C++ and TypeScript/JavaScript from the official marketplace. It never runs sudo. Missing language-server binaries are printed as one `sudo pacman -S --needed` line, and the script exits 1 until they are installed. TypeScript must be 6.x: `typescript-language-server` needs its `tsserver.js`, which 7.x does not ship. Run `/reload-plugins` after it finishes.
+
+</details>
+
+<details>
 <summary><b>fix-pr-blocked</b>: fix a blocked PR on the same PR, then review it again</summary>
 
 When `/review-pr` says `blocked`, `/fix-pr-blocked` lists the blocking findings and asks from a menu before changing anything: show the diff then push, push without stopping, fix only, or not now. It fixes them in a temporary clone, pushes to the PR's own branch through `scripts/push-fix.sh` (never forced, never the base branch, never a fork you cannot push to), and runs the review again, up to 3 rounds. It never merges. Needs `gh`.
